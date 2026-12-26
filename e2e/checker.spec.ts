@@ -1,0 +1,228 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Page } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+const cin = 'L65993PN2007PLC130076'
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const submit = (page: Page) => button(page, 'Check identifiers').click()
+const input = (page: Page) => page.getByRole('textbox', { name: /Identifiers/ })
+const metrics = (page: Page) => page.getByRole('region', { name: 'Validation summary' }).locator('dd')
+
+test.beforeEach(async ({ page, baseURL }) => {
+  const problems: string[] = []
+  page.on('pageerror', e => problems.push(e.message))
+  page.on('console', m => { if (m.type() === 'error') problems.push(m.text()) })
+  page.on('response', r => { if (r.status() >= 400) problems.push(r.url()) })
+  page.on('request', r => {
+    if (r.url().startsWith('http') && new URL(r.url()).origin !== baseURL) problems.push(r.url())
+  })
+  await page.goto('/')
+  await expect(input(page)).toBeVisible()
+  test.info().annotations.push({ type: 'browser', description: page.context().browser()?.version() ?? '' })
+  checks.set(page, problems)
+})
+
+const checks = new WeakMap<Page, string[]>()
+test.afterEach(({ page }) => { expect(checks.get(page)).toEqual([]) })
+
+test('first visit, keyboard, guide, empty check, sample, raw details and stale results', async ({ page }) => {
+  await expect(input(page)).toHaveValue('')
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await page.keyboard.press('Tab')
+  const guide = button(page, 'Format guide')
+  await expect(guide).toBeFocused()
+  expect(await guide.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeFocused()
+  await input(page).fill(' \n \t ')
+  await submit(page)
+  await expect(page.getByRole('alert')).toContainText('Enter at least one')
+  await button(page, 'Try sample').click()
+  await expect(input(page)).toBeFocused()
+  await page.keyboard.press('Control+Enter')
+  await expect(metrics(page)).toHaveText(['8','5','3','1'])
+  await expect(page.getByRole('columnheader')).toHaveCount(9)
+  await expect(page.getByText('Duplicate · line 2')).toBeVisible()
+  await button(page, 'Details for line 1').click()
+  await expect(page.locator('#detail-1')).toContainText('130076')
+  await button(page, 'Details for line 5').focus()
+  await page.keyboard.press('Space')
+  await expect(page.locator('#detail-5 li')).toHaveCount(3)
+  await expect(page.locator('#detail-5')).toContainText('unsupported')
+  await button(page, 'Details for line 6').click()
+  await expect(page.locator('#detail-6')).toContainText('aac-9147')
+  await input(page).fill('aaa1234')
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByText(/Input changed/)).toBeVisible()
+  await submit(page)
+  await expect(metrics(page)).toHaveText(['1','0','1','0'])
+  await button(page, 'Details for line 1').click()
+  await expect(page.getByRole('table')).toContainText('standard hyphen')
+  await button(page, 'Clear').click()
+  await expect(input(page)).toHaveValue('')
+  await expect(input(page)).toBeFocused()
+  await expect(page.getByRole('table')).toHaveCount(0)
+})
+
+test('paste real CIN and LLPIN, copy, filter and download across pages', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  for (const value of [cin, 'AAC-9147']) {
+    await page.evaluate(value => navigator.clipboard.writeText(value), value)
+    await input(page).focus()
+    await page.keyboard.press('Control+v')
+    await submit(page)
+    await expect(metrics(page)).toHaveText(['1', '1', '0', '0'])
+    await expect(page.getByRole('table')).toContainText(value === cin ? 'Pune, Maharashtra' : 'Not encoded')
+    await button(page, 'Clear').click()
+  }
+
+  const data = [cin, '', '  aac-9147 ', 'AAA-12X4','ABC1234', 'AAC-9147','abc1234', 'U00000DL2000PTC000001',
+    ...Array.from({ length: 30 }, (_, i) => 'XYZ-' + String(i).padStart(4, '0'))].join('\n')
+  await input(page).fill(data)
+  await submit(page)
+  await expect(metrics(page)).toHaveText(['37','34','3','2'])
+  await expect(page.locator('tbody tr')).toHaveCount(25)
+  await button(page, 'Next page').click()
+  await expect(page.locator('tbody tr')).toHaveCount(12)
+  await button(page, 'Previous page').click()
+  await page.getByLabel('Rows per page').selectOption('10')
+  await expect(page.locator('tbody tr')).toHaveCount(10)
+  await button(page, 'Next page').click()
+  await button(page, 'Copy valid').click()
+  // Windows exposes clipboard lines as CRLF. Verify identifiers and line boundaries on both platforms.
+  const clipboard = () => page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll('\r\n', '\n'))
+  await expect.poll(async () => (await clipboard()).split('\n').length).toBe(34)
+  await button(page, 'Copy invalid').click()
+  await expect.poll(clipboard).toBe('AAA-12X4\nABC1234\nABC1234')
+  await page.getByLabel('Filter by entity').selectOption('LLPIN')
+  await page.getByLabel('Filter by validity').selectOption('valid')
+  await page.getByLabel('Duplicates only').check()
+  await page.getByRole('searchbox').fill('AaC')
+  await expect(page.getByText('Page 1 of 1')).toBeVisible()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await button(page, 'Copy line 6').click()
+  await expect.poll(clipboard).toBe('AAC-9147')
+  await expect(page.getByText(/Copied 1 identifier/)).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export filtered CSV').click()])
+  const csv = await readFile(await file.path(), 'utf8')
+  expect(csv.trim().split('\n')).toHaveLength(2)
+  expect(csv).toContain('"6","AAC-9147"')
+  expect(csv).toContain('"Yes","3"')
+  await page.getByRole('searchbox').fill('xyz')
+  await expect(page.getByText('No matching identifiers')).toBeVisible()
+  await expect(button(page, 'Export filtered CSV')).toBeDisabled()
+  await button(page, 'Reset filters').click()
+  await expect(metrics(page)).toHaveText(['37','34','3','2'])
+  await expect(input(page)).toHaveValue(data)
+  const [all] = await Promise.all([page.waitForEvent('download'), button(page, 'Export all CSV').click()])
+  const fullCsv = await readFile(await all.path(), 'utf8')
+  expect(fullCsv.trim().split('\n')).toHaveLength(38)
+  expect(fullCsv).toContain('"  aac-9147 ","AAC-9147"')
+  expect(fullCsv).toContain('"00000","000001"')
+})
+
+test('treats pasted HTML and formula starters as data, handles denied clipboard and keeps checks local', async ({ page }) => {
+  const requests: string[] = []
+  page.on('request', r => { if (r.url().startsWith('http')) requests.push(r.url()) })
+  const data = '<img src=x onerror=alert(1)>\n<script>alert(1)</script>\n =1+2\n+1\n-1\n@x\n"quoted",x'
+  await input(page).fill(data)
+  await submit(page)
+  await expect(page.locator('tbody img, tbody script')).toHaveCount(0)
+  await expect(page.getByRole('table')).toContainText('<SCRIPT>ALERT(1)</SCRIPT>')
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {value: undefined}))
+  await button(page, 'Copy invalid').click()
+  await expect(page.getByText(/Copy failed/)).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export all CSV').click()])
+  const csv = await readFile(await file.path(), 'utf8')
+  for (const item of ['=1+2','+1','-1','@X']) expect(csv).toContain(`"'${item}"`)
+  expect(csv).toContain('"""quoted"",x"')
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0,0])
+  expect(requests).toEqual([])
+})
+
+test('recovers when the browser year lookup unexpectedly fails', async ({ page }) => {
+  await page.evaluate(() => {
+    const proto = Intl.DateTimeFormat.prototype
+    const original = Object.getOwnPropertyDescriptor(proto, 'format')!
+    Object.defineProperty(proto, 'format', { configurable: true, get() {
+      Object.defineProperty(proto, 'format', original)
+      throw new Error('simulated clock failure')
+    } })
+  })
+  await input(page).fill(cin)
+  await submit(page)
+  await expect(page.getByRole('alert')).toContainText('Unable to check')
+  await expect(input(page)).toHaveValue(cin)
+  await submit(page)
+  await expect(metrics(page)).toHaveText(['1','1','0','0'])
+})
+
+for (const width of [320,375,390,768,1024,1440]) {
+  test(`responsive results at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 900 })
+    await page.screenshot({ path: info.outputPath('empty.png'), fullPage: true })
+    await button(page, 'Try sample').click()
+    await submit(page)
+    await button(page, 'Details for line 1').click()
+    await expect(page.getByText('130076',{exact:true})).toBeVisible()
+    await expect(page.getByRole('table')).toHaveCount(width >= 1120 ? 1 : 0)
+    await expect(page.getByRole('article')).toHaveCount(width >= 1120 ? 0 : 8)
+    await page.screenshot({ path: info.outputPath('results.png'), fullPage: true })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    const issues = await page.locator('button, select, code, td, article, main, form').evaluateAll(elements =>
+      elements.filter(el => el.getBoundingClientRect().width &&
+        (el.scrollWidth > el.clientWidth + 1 || (el.matches('button,select') && el.getBoundingClientRect().height < 43)))
+        .map(el => el.outerHTML.slice(0,100)))
+    expect(issues).toEqual([])
+    if ([320,1440].includes(width)) {
+      const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze()
+      expect(audit.violations.map(v => [v.id, v.nodes.slice(0,2).map(n => n.target)])).toEqual([])
+    }
+    await page.getByRole('searchbox').fill('9147')
+    await expect(page.getByText(/2 of 8 rows/)).toBeVisible()
+    const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export filtered CSV').click()])
+    expect((await readFile(await file.path(), 'utf8')).trim().split('\n')).toHaveLength(3)
+    await input(page).fill('x'.repeat(20000))
+    await submit(page)
+    await button(page, 'Details for line 1').click()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  })
+}
+
+test('mixed batches render only one page and remain filterable', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  for (const size of [100,1000,10000]) {
+    const data = Array.from({length: size/5}, (_,i) =>
+      [cin, 'ABC-' + String(i).padStart(4,'0'), 'AAA-12X4', 'X65993ZZ9999PLC130076', 'unknown'].join('\n')).join('\n')
+    await page.evaluate(text => navigator.clipboard.writeText(text), data)
+    await input(page).focus()
+    await page.keyboard.press('Control+a')
+    const pasteStart = performance.now()
+    await page.keyboard.press('Control+v')
+    await expect.poll(() => input(page).evaluate(el => (el as HTMLTextAreaElement).value.length)).toBe(data.length)
+    const paste = Math.round(performance.now() - pasteStart)
+    const elapsed = await page.evaluate(async () => {
+      const t = performance.now()
+      document.querySelector<HTMLButtonElement>('button[type=submit]')!.click()
+      while (!document.querySelector('tbody tr')) await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return Math.round(performance.now() - t)
+    })
+    await expect(page.locator('tbody tr')).toHaveCount(25)
+    await expect(metrics(page)).toHaveText([size, size*0.4, size*0.6, size*0.8-4].map(n => n.toLocaleString('en-IN')))
+    const search = await page.getByRole('searchbox').evaluate(async el => {
+      const t = performance.now()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, 'ABC-0001')
+      el.dispatchEvent(new Event('input', { bubbles: true }))
+      while (document.querySelectorAll('tbody tr').length !== 1) await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      await new Promise(requestAnimationFrame)
+      return Math.round(performance.now() - t)
+    })
+    console.log(`${size} rows: paste to value ${paste} ms, submit through paint ${elapsed} ms, filter through paint ${search} ms`)
+    await expect(page.getByRole('table')).toContainText('ABC-0001')
+  }
+})

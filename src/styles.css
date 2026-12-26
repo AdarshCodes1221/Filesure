@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    @apply bg-[#f7f8fb] text-sm text-[#191b30] antialiased;
+    font-family: "Segoe UI", system-ui, sans-serif;
+  }
+  h2 { @apply text-lg font-semibold tracking-tight; }
+  button, select { @apply cursor-pointer; }
+  button:disabled { @apply cursor-default opacity-60; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-violet-700; }
+  th, td { @apply border-t border-slate-200 px-3 py-4 align-top wrap-break-word; }
+  thead th { @apply bg-slate-50 py-3 font-semibold text-slate-600; }
+  tr > :first-child { @apply pl-5; }
+  tr > :last-child { @apply pr-5; }
+  tbody th { @apply font-normal text-slate-600; }
+}
+
+@layer components {
+  .shell { @apply mx-auto w-[min(92%,1184px)]; }
+  .panel { @apply rounded-2xl border border-slate-200 bg-white shadow-[0_2px_4px_rgb(20_20_60/0.035)]; }
+  .quiet, .icon-button, .primary, .secondary {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg text-sm font-semibold;
+  }
+  .quiet, .icon-button { @apply text-slate-600 enabled:hover:text-violet-800; }
+  .icon-button { @apply min-w-11 enabled:hover:bg-violet-50; }
+  .primary { @apply min-h-12 bg-violet-700 px-5 text-white enabled:hover:bg-violet-800 active:bg-violet-900; }
+  .secondary { @apply border border-slate-300 bg-white px-3 enabled:hover:border-violet-400 enabled:hover:text-violet-800; }
+  .control { @apply min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm placeholder:text-slate-500; }
+  .badge { @apply inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-semibold; }
+}
