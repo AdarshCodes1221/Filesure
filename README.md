@@ -101,27 +101,27 @@ Open the local URL printed by Vite. No environment file is required. For the pro
 
 ## Architecture
 
-The application is a static single page. React and strict TypeScript handle the interface and data contracts. Vite builds static assets, Tailwind CSS provides styling and Lucide React supplies icons. Vitest, Playwright, axe and Oxlint cover verification.
+The checker runs entirely in the browser. React manages the interface. Pure TypeScript functions validate each line using bundled reference data. The original input and line numbers stay available throughout the check.
 
 ```mermaid
 flowchart TD
-  A[Multiline input] --> B[Keep line numbers and normalize nonblank rows]
-  B --> C{Likely format}
-  C -->|CIN| D[Check six segments and year]
-  R[Registry and company type maps] --> D
-  C -->|LLPIN| E[Check prefix, hyphen and digits]
-  C -->|Unknown| F[Explain unsupported format]
-  D --> G[Track first occurrence and aggregate results]
-  E --> G
-  F --> G
-  G --> H[Full batch summary]
-  G --> L[Read industry code from valid and review CINs]
-  M[Bundled NIC editions and Hindi labels] --> L
-  L --> I[Identifier and activity search plus filters]
-  G --> I
-  I --> J[Paginated table or cards]
-  I --> K[Copy or export matching rows]
+  A["Normalize lines"] --> B["Detect format"]
+  B --> C["CIN checks"]
+  B --> D["LLPIN checks"]
+  B --> E["Unknown format"]
+  C --> F["Flag duplicates"]
+  D --> F
+  E --> F
+  F --> G["Batch summary"]
+  F --> H["Search and filter"]
+  I["Offline NIC data"] --> H
+  H --> J["Table or cards"]
+  H --> K["Copy or CSV"]
 ```
+
+The summary counts every checked row. Filters narrow the results shown on screen and the rows available to copy or export. Industry descriptions come from local NIC tables for CINs marked **Valid** or **Review**.
+
+Vite builds the static site with React, strict TypeScript, Tailwind CSS and Lucide React. Vitest, Playwright, axe and Oxlint cover verification.
 
 See [module responsibilities](docs/architecture.md) and [engineering decisions](docs/development-decisions.md).
 
