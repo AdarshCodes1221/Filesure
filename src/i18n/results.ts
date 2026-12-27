@@ -2,6 +2,7 @@ import type { RegistryCode } from '../reference/registries'
 import type { CompanyTypeCode } from '../reference/companyTypes'
 import type { Row } from '../batch/process'
 import type { ValidationError } from '../validation/shared'
+import { FIRST_CIN_YEAR } from '../validation/cin'
 import { fields } from '../results/fields'
 
 export const states: Record<RegistryCode, string> = {
@@ -28,14 +29,14 @@ export function displayFields(row: Row, lang: 'hi' | 'en') {
   const data = fields(row)
   if (lang === 'en') return data
   const entity = { CIN: 'कंपनी', LLPIN: 'LLP', Unknown: 'अज्ञात' }[row.kind]
-  if (!row.valid) return { ...data, entity }
+  if (row.valid === false) return { ...data, entity }
   if (row.kind === 'LLPIN') {
     return { ...data, entity, type: 'सीमित देयता भागीदारी', listing: 'लागू नहीं',
       state: 'नंबर में नहीं है', year: 'नंबर में नहीं है' }
   }
   return {
     ...data, entity, listing: row.details.listingCode === 'L' ? 'सूचीबद्ध' : 'गैर-सूचीबद्ध',
-    state: states[row.details.registryCode], type: types[row.details.companyTypeCode],
+    state: row.valid === null ? row.details.registryCode : states[row.details.registryCode], type: types[row.details.companyTypeCode],
   }
 }
 
@@ -54,9 +55,12 @@ const corrections: Record<ValidationError['field'], string> = {
 
 export function explain(row: Row, error: ValidationError, lang: 'en' | 'hi') {
   if (lang === 'en') return error.message
+  if (error.code === 'invisible') return `स्थान ${error.position} पर अदृश्य चिह्न ${error.character} है। छिपे हुए चिह्न हटाकर फिर जाँचें।`
+  if (error.field === 'year' && error.code === 'length') return 'गठन के साल में ठीक चार अंक होने चाहिए (स्थान 9–12)।'
   if (error.code === 'length') {
     return `${row.kind} में ${row.kind === 'CIN' ? 21 : 8} चिह्न होने चाहिए। अभी ${Array.from(row.normalized).length} हैं। बीच की खाली जगह भी जाँचें।`
   }
+  if (error.code === 'early') return `गठन का साल ${row.normalized.slice(8,12)} बहुत पुराना है। ${FIRST_CIN_YEAR} से मौजूदा साल तक का साल लिखें।`
   if (error.code === 'future') return 'गठन का साल मौजूदा साल के बाद का नहीं हो सकता।'
   if (error.code === 'zero') return 'गठन का साल 0000 नहीं हो सकता।'
   if (error.code === 'unsupported' && row.kind === 'CIN') {

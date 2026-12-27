@@ -1,4 +1,4 @@
-import { normalizeIdentifier, sizeError, type ValidationError, type ValidationResult } from './shared'
+import { invisibleError, normalizeIdentifier, sizeError, type ValidationError, type ValidationResult } from './shared'
 
 const LLPIN_PATTERN = /^([A-Z]{3})-([0-9]{4})$/
 
@@ -40,6 +40,8 @@ function explainMismatch(value: string): ValidationError[] {
 export function validateLlpin(original: string): LlpinResult {
   const normalized = normalizeIdentifier(original)
   const base = { kind: 'LLPIN', original, normalized } as const
+  const hidden = invisibleError(normalized)
+  if (hidden) return { ...base, valid: false, details: null, errors: [hidden] }
   const match = LLPIN_PATTERN.exec(normalized)
   if (!match) {
     return { ...base, valid: false, details: null, errors: explainMismatch(normalized) }

@@ -10,14 +10,27 @@ Reviewed 27 December 2026. These are format checks only. A published record is e
 | --- | --- | --- |
 | 1 | Listing | L means listed, U means unlisted as encoded |
 | 2–6 | Industry | Five ASCII digits. The manual refers to NIC-2004. Do not infer a current activity or enforce one vintage of NIC. |
-| 7–8 | State or registry | Two ASCII letters in the [observed code list](registry-evidence.md). |
-| 9–12 | Incorporation | Four ASCII digits. Reject 0000 and years after the current Indian calendar year. No minimum beyond 0001. |
+| 7–8 | State or registry | Require two ASCII letters. Compare with the [observed code list](registry-evidence.md) and flag unrecognized pairs for review. |
+| 9–12 | Incorporation | Four ASCII digits from 1857 through the current calendar year in India, inclusive. |
 | 13–15 | Company type | Three ASCII letters. Support the twelve codes below. |
 | 16–21 | Registration | Six ASCII digits. Keep leading zeroes. No inferred allocation range. |
 
 Year bounds and ASCII restrictions are project rules. [MCA company list, page 93](https://www.mca.gov.in/LLP/dca/Defaulters_List/CompanyListS_Z.pdf#page=93) includes Sebok International (P) Ltd. with **U00000DL2000PTC108492**. Accept 00000 without assigning it an industry. Its precise meaning remains unclear. See [offline industry research](industry.md) for the two MoSPI tables, corrections, edition conflicts and sources for the lookup.
 
 The [validator](../src/validation/cin.ts) checks structure and supported codes. It does not infer that a numeric registration has been assigned or that the combination of fields was issued.
+
+### Incorporation year
+
+The [MoSPI ASI instruction manual](https://mospi.gov.in/sites/default/files/asi_results/Instruction-Manual-2023-24.pdf#page=23) identifies the four digits after the state code as the year of incorporation. It does not supply a minimum. The lower bound is an explicit plausibility policy for this application.
+
+- The [Supreme Court of India, judgment of 26 March 2021, paragraphs 15.16–15.17](https://api.sci.gov.in/supremecourt/2020/212/212_2020_31_1503_27229_Judgement_26-Mar-2021.pdf#page=104) distinguishes registration of unincorporated companies under the 1850 Act from provision for incorporation under Act XIX of 1857.
+- The first entry in the [MCA list of registrations up to 1980](https://www.mca.gov.in/Ministry/pdf/llpreg_1980.pdf#page=1) is `U74999RJ1857PLC000649` dated 25 March 1857. The next entries include `L50403WB1862PLC000114` and `L99999MH1863PLC000002`. These are regression fixtures.
+- Together these support 1857 as a practical floor. The list alone cannot prove a universal minimum for every charter or legacy record. An earlier founding date can also predate incorporation. Confirm exceptional records with the MCA.
+- The upper bound is the year in `Asia/Kolkata` when the batch is submitted. Exactly four ASCII digits are required. The checker distinguishes an impossible early year (`0001`, `1000`), zero, a future year and incorrect width (`10000`). Industry and registration numbers retain leading zeroes.
+
+### Registry coverage
+
+An unrecognized pair such as `ZZ` may reflect a transcription error or incomplete reference data. The checker retains the letters and asks for a source check. A non-letter such as the digit in `M1` fails the format check. A definite error takes precedence over a registry warning, and Details retains both. A warning does not assert that a code was ever issued.
 
 ### Company codes
 
@@ -60,7 +73,7 @@ The [ASI Manual 2024–25, §3.3.3.1](https://mahaces.maharashtra.gov.in/files/s
 
 Accept all five spellings unchanged. The [full evidence table](registry-evidence.md) has a sample for each of the 42 supported codes. The examples do not establish effective dates or universal replacements. No comprehensive historical MCA codebook was located. Postal and vehicle abbreviations do not establish CIN usage.
 
-A well-formed but unrecognized registry or company type fails this check with an **unsupported** error. A real historic identifier may therefore fail until the reference list is updated. An unsupported value is distinct from a malformed field and is never proof of non-registration.
+An unrecognized registry pair prompts **Review** when all other checks pass. An unrecognized company type still fails the supported-type check. Neither result establishes whether a company is registered.
 
 ## LLPIN
 

@@ -29,17 +29,17 @@ const { rows, summary } = processBatch(text, currentIndiaYear())
 // Three rows, two valid, one invalid, one duplicate.
 ```
 
-The detector uses several clues, including width, numeric runs and the separator. It can route malformed input to a relevant validator without changing a character. A row has a kind (`CIN`, `LLPIN` or `Unknown`), original and normalized strings, physical line number, first occurrence line, duplicate flag and validity. Narrow on `valid` before reading `details`. Invalid rows have null decoded details and ordered errors containing field, code and message.
+The detector uses several clues, including width, numeric runs and the separator. It can route malformed input to a relevant validator without changing a character. A row has a kind (`CIN`, `LLPIN` or `Unknown`), original and normalized strings, physical line number, first occurrence line, duplicate flag and validity. `valid` is true for valid, false for invalid and null for a review-only CIN. Check `valid !== false` before reading details. A review-only CIN retains its raw registry pair and an independent warning. A warning may also accompany an invalid CIN. Invalid rows have null decoded details and ordered errors containing field, code and message.
 
 A map keyed by normalized text stores one first line per distinct value. Only subsequent occurrences are marked. Blank lines have no results and still count towards physical positions. CRLF, LF and CR are accepted.
 
-- Valid + invalid = total.
+- Valid + review + invalid = total.
 - Companies + LLPs + unknown = total. Family counts include malformed candidates.
 - Duplicate occurrences overlap those counts.
 
 ## State and resource use
 
-Editing a checked list immediately removes the old batch and its actions. The summary always describes the full checked batch. Search and filters derive a subset in input order. Page changes affect only the visible slice, initially 25 rows. Copy and export use the entire matching subset. Individual copy uses one normalized value.
+Editing a checked list immediately removes the old batch and its actions. The summary always describes the full checked batch. Search and filters derive a subset in input order. Page changes affect only the visible slice, initially 25 rows. Bulk copy selects the requested validity across the matching subset. Review-only rows are available through individual copy and CSV. Export includes all matching rows. Individual copy uses one normalized value.
 
 Processing scans input once with expected constant-time map operations per row. Memory scales with the input and retained results. Each filter change scans the checked rows. Search checks three exact NIC maps per valid CIN. For unmatched nonzero codes ending in zero it can also read two separate four-digit class maps. It never chooses a classification by year. The NIC module and local fonts load at startup so neither lookup nor language switching requires another connection. Pagination bounds the number of rendered results. Large batches yield a browser frame before synchronous checking. See [measurements](testing-report.md) and [trade-offs](development-decisions.md).
 

@@ -1,4 +1,5 @@
-import { ArrowDown, Building2, CircleCheck, CircleX, Copy, Handshake, ListChecks } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+import { TriangleAlert, ArrowDown, Building2, CircleCheck, CircleX, Copy, Handshake, ListChecks } from 'lucide-react'
 import type { Summary } from '../batch/process'
 import { usePreferences } from '../i18n/Preferences'
 
@@ -6,11 +7,19 @@ const metrics = [
   ['total', ListChecks, 'tint'],
   ['valid', CircleCheck, 'success'],
   ['invalid', CircleX, 'failure'],
+  ['review', TriangleAlert, 'warning'],
   ['duplicates', Copy, 'warning'],
 ] as const
 
 export function SummaryPanel({ summary }: { summary: Summary | undefined }) {
   const { t } = usePreferences()
+  const panel = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (summary && panel.current) {
+      panel.current.focus({ preventScroll: true })
+      panel.current.scrollIntoView({ block: 'nearest' })
+    }
+  }, [summary])
   if (!summary) return (
     <aside className="panel formats flex flex-col p-5 sm:p-6">
       <h2>{t.formats}</h2>
@@ -33,13 +42,13 @@ export function SummaryPanel({ summary }: { summary: Summary | undefined }) {
     </aside>
   )
   return (
-    <section className="panel flex flex-col p-5 sm:p-6" aria-labelledby="summary-title">
+    <section ref={panel} tabIndex={-1} className="panel flex flex-col p-5 sm:p-6" aria-labelledby="summary-title">
       <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h2 id="summary-title">{t.summary}</h2>
         <a className="quiet accent" href="#results-title">{t.view} <ArrowDown size={16} aria-hidden /></a>
       </div>
-      <dl className="my-2 grid grow grid-cols-2 gap-x-3 sm:grid-cols-4 lg:grid-cols-1 lg:divide-y">
-        {metrics.map(([key, Icon, color]) => (
+      <dl className="my-2 grid grow grid-cols-2 gap-x-3 sm:grid-cols-[repeat(auto-fit,minmax(7rem,1fr))] lg:grid-cols-1 lg:divide-y">
+        {metrics.filter(([key]) => key !== 'review' || summary.review > 0).map(([key, Icon, color]) => (
           <div key={key} className="flex flex-wrap items-center justify-between gap-1 py-2 max-lg:flex-col max-lg:items-start">
             <dt className="muted flex items-center gap-2 font-medium max-[360px]:text-xs">
               <span className={`tile ${color}`}><Icon size={18} aria-hidden /></span>
@@ -49,7 +58,7 @@ export function SummaryPanel({ summary }: { summary: Summary | undefined }) {
           </div>
         ))}
       </dl>
-      <p className="mb-1 font-medium">{t.complete(summary.total,summary.invalid)}</p>
+      <p className="mb-1 font-medium">{t.complete(summary.total, summary.invalid + summary.review)}</p>
       <p className="muted text-sm">{t.repeat}</p>
     </section>
   )

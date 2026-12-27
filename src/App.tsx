@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Info } from 'lucide-react'
 import { processBatch, type Batch } from './batch/process'
-import { currentIndiaYear } from './validation/shared'
+import { currentIndiaYear, trimOuterSpaces } from './validation/shared'
 import { Header } from './components/Header'
 import { Entry } from './components/Entry'
 import { usePreferences } from './i18n/Preferences'
@@ -24,7 +24,7 @@ export function App() {
   }
 
   async function check() {
-    if (!input.trim()) {
+    if (!trimOuterSpaces(input)) {
       setError('empty')
       return
     }
@@ -51,13 +51,14 @@ export function App() {
         <h1>{t.title}</h1>
         <p className="muted mt-2 text-base sm:text-[17px]">{t.intro}</p>
         <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(338px,1fr)]">
-          <Entry input={input} busy={busy} error={error ? t[error] : ''} edit={edit} check={check} />
+          <Entry hasInvisible={Boolean(batch?.rows.some(row => row.errors.some(error => error.code === 'invisible')))}
+            input={input} busy={busy} error={error ? t[error] : ''} edit={edit} check={check} />
           <SummaryPanel summary={summary} />
         </div>
         <div role="status" aria-atomic="true">
           {stale && <p className="warning mt-4 rounded-xl p-4">{t.stale}</p>}
           <span className="sr-only">{busy ? t.busy : summary &&
-            `${t.complete(summary.total, summary.invalid)} ${t.valid} ${summary.valid}. ${t.duplicates} ${summary.duplicates}.`}</span>
+            `${t.complete(summary.total, summary.invalid + summary.review)} ${t.valid} ${summary.valid}. ${t.duplicates} ${summary.duplicates}.`}</span>
         </div>
         <p className="muted mt-5 flex items-start gap-2 text-sm">
           <Info aria-hidden size={17} className="mt-0.5 shrink-0" /> {t.limitation}

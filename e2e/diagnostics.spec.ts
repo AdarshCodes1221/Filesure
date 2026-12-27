@@ -1,0 +1,73 @@
+import { test, expect } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+import { readFile } from 'node:fs/promises'
+
+const input = ['L22210MH0001PLC084781', 'L22210MH10000PLC084781', 'L22210ZZ1995PLC084781',
+  'AAC-\u200B9147', 'L22210MH1995PLC084781', 'L22210ZZ1000PLC084781'].join('\n')
+
+for (const width of [320, 1440]) {
+  test('year, review and hidden text diagnostics at ' + width, async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto('/')
+    const editor = page.locator('#input')
+    await editor.fill(input)
+    await page.locator('button[type=submit]').click()
+    const summary = page.getByRole('region', { name: 'Validation summary' })
+    await expect(summary).toBeFocused()
+    await expect(summary.locator('dd')).toHaveText(['6','1','4','1','0'])
+    const details = (line: number) => page.getByRole('button', { name: 'Details for line ' + line, exact: true })
+    for (const line of [1,2,3,4,6]) await details(line).click()
+    await expect(page.locator('#detail-1')).toContainText('0001 is too early')
+    await expect(page.locator('#detail-2')).toContainText('10000')
+    await expect(page.locator('#detail-2')).toContainText('exactly four digits')
+    await expect(page.locator('#detail-3 .warning').first()).toContainText('ZZ')
+    await expect(page.locator('#detail-3 .failure')).toHaveCount(0)
+    await expect(page.locator('#detail-4')).toContainText('AAC-[U+200B]9147')
+    await expect(page.locator('#detail-4')).toContainText('position 5')
+    await expect(page.locator('#detail-6 li')).toHaveCount(2)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    await button('Copy valid').click()
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('L22210MH1995PLC084781')
+    const status = page.getByLabel('Filter by validity')
+    await status.selectOption('review')
+    await expect(details(3)).toBeVisible()
+    await expect(details(1)).toHaveCount(0)
+    await expect(button('Copy invalid')).toBeDisabled()
+    await expect(button('Copy valid')).toBeDisabled()
+    await status.selectOption('')
+    await details(4).click()
+    await page.locator('#detail-4 a').click()
+    await expect(page.locator('#clean-input')).toBeFocused()
+    await button('Remove from all lines').click()
+    await expect(editor).toHaveValue(input.replace('\u200B',''))
+    await expect(page.locator('#results-title')).toHaveCount(0)
+    await button('Undo').click()
+    await expect(editor).toHaveValue(input)
+    await page.locator('button[type=submit]').click()
+    for (const line of [1, 3, 4]) await details(line).click()
+    await page.locator('header select').first().selectOption('hi')
+    await page.locator('header select').last().selectOption('dark')
+    await expect(page.locator('#detail-1')).toContainText('1857')
+    await expect(page.locator('#detail-3')).toContainText('हमारी सूची में नहीं है')
+    await expect(page.locator('#detail-4')).toContainText('अदृश्य')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    const audit = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze()
+    expect(audit.violations.map(v => v.id)).toEqual([])
+  })
+}
+
+test('expanded text stays inert and CSV protects hidden formula starters', async ({ page }) => {
+  await page.goto('/')
+  const attack = '<svg onload="window.injected=1"></svg>'
+  const formulas = ['\uFEFF=2+2', '\u200B+1', '\uFE0F@SUM(1)', '\u034F-2', ' \t＝1']
+  await page.locator('#input').fill([attack, ...formulas].join('\n'))
+  await page.locator('button[type=submit]').click()
+  await page.getByRole('button', {name:'Details for line 1'}).click()
+  await expect(page.locator('#detail-1')).toContainText(attack)
+  await expect(page.locator('main [onload], main [onerror], main script')).toHaveCount(0)
+  expect(await page.evaluate(() => Object.hasOwn(window, 'injected'))).toBe(false)
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', {name:'Export all CSV'}).click()])
+  const csv = await readFile(await file.path(), 'utf8')
+  for (const text of formulas) expect(csv).toContain('"\'' + text + '"')
+})

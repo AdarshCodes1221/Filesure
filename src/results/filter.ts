@@ -9,7 +9,7 @@ export function filterRows(rows: Row[], filters: Filters) {
   const query = normalizeIdentifier(filters.search)
   return rows.filter(row =>
     (!query || row.normalized.includes(query) || matchesIndustry(row, query))
-    && (!filters.validity || row.valid === (filters.validity === 'valid'))
+    && (!filters.validity || filters.validity === (row.valid === null ? 'review' : row.valid ? 'valid' : 'invalid'))
     && (!filters.kind || row.kind === filters.kind)
     && (!filters.duplicates || row.duplicate))
 }

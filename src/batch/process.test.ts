@@ -8,7 +8,7 @@ describe('batch input', () => {
   it.each(['', '\r\n \t\r  \n\n', '\u00a0'])('ignores empty lines %j', input => {
     expect(countIdentifiers(input)).toBe(0)
     expect(run(input)).toEqual({ rows: [], summary: {
-      total: 0, valid: 0, invalid: 0, companies: 0, llps: 0, unknown: 0, duplicates: 0,
+      total: 0, review: 0, valid: 0, invalid: 0, companies: 0, llps: 0, unknown: 0, duplicates: 0,
     } })
   })
 
@@ -24,7 +24,7 @@ describe('batch input', () => {
   it('counts only later occurrences, regardless of validity', () => {
     const input = [cin, ' '+cin.toLowerCase(), cin, 'AAA-12X4', 'aaa-12x4 ', 'xyz', 'XYZ', 'AAA-0001'].join('\n')
     const { summary, rows } = run(input)
-    expect(summary).toEqual({ total: 8, valid: 4, invalid: 4, duplicates: 4, companies: 3, llps: 3, unknown: 2 })
+    expect(summary).toEqual({ total: 8, review: 0, valid: 4, invalid: 4, duplicates: 4, companies: 3, llps: 3, unknown: 2 })
     expect(rows.map(r => r.firstLine)).toEqual([1,1,1,4,4,6,6,8])
     expect(rows.filter(r => r.duplicate).map(r => r.line)).toEqual([2,3,5,7])
   })
@@ -79,7 +79,7 @@ describe('batch input', () => {
     const start = performance.now()
     const { summary, rows } = run(input)
     console.info(size, 'rows in', (performance.now() - start).toFixed(2), 'ms')
-    expect(summary).toEqual({ total: size, valid: size * 0.4, invalid: size * 0.6,
+    expect(summary).toEqual({ total: size, review: 0, valid: size * 0.4, invalid: size * 0.6,
       companies: size * 0.4, llps: size * 0.4, unknown: size / 5, duplicates: size * 0.8 - 4 })
     expect(countIdentifiers(input)).toBe(size)
     expect(rows.at(-1)?.line).toBe(size)

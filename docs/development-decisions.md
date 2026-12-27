@@ -4,9 +4,13 @@
 
 A bulk checker should let a reviewer trace a result back to the pasted line. The batch code stores the original text alongside the normalized value. Only outer whitespace and ASCII letter case are normalized. General Unicode uppercasing could convert a dotless ı into I or expand ß into SS. Those transformations can hide errors or change field boundaries.
 
-A regular expression checks structure. Independent checks explain field failures in order. An exact-width CIN with a bad listing, unknown registry and future year can report all three. Wrong-width CINs get a length diagnosis because slicing shifted fields produces misleading errors. An LLPIN hyphen can still separate a short prefix from an intact suffix.
+A regular expression checks structure. Independent checks explain field failures in order. An exact-width CIN with a bad listing, unknown registry and future year can report all three. An isolated extra or missing year digit receives a year-specific length diagnosis when the surrounding fields are aligned. Other shifted CINs receive an overall length error. An LLPIN hyphen can still separate a short prefix from an intact suffix.
 
-The Indian calendar year is computed once per check and passed to the validators. This makes year rollover testable and keeps the same cutoff throughout a batch.
+The [year policy](research.md#incorporation-year) uses 1857 as a documented plausibility floor. The Indian calendar year is computed once per check and passed to the validators. This makes year rollover testable and keeps the same cutoff throughout a batch.
+
+### Invisible characters
+
+JavaScript trimming can remove a byte-order mark (U+FEFF) at either end. The validator preserves it, detects Unicode format controls and default-ignorable characters, and reports the first position counted in code points after trimming ordinary outer whitespace. The interface displays markers such as `[U+200B]`. Family detection can ignore these characters as a clue, while validation and duplicate detection keep them. Removing them from all lines is an explicit edit with one-step undo. This clears stale results and requires a fresh check.
 
 ## Decide when to identify a malformed value
 
@@ -16,7 +20,7 @@ Ambiguous text can still be classified as unknown. Detection chooses an explanat
 
 ## Keep decisions reproducible
 
-Registry spellings come from [published examples](registry-evidence.md). The maps are local and versioned. An unfamiliar code produces a specific unsupported-code failure. This trades some false rejections of historical records for explicit, reviewable rules. The [research notes](research.md) describe conflicting company labels and the evidence for industry code 00000.
+Registry spellings come from [published examples](registry-evidence.md). The maps are local and versioned. An unfamiliar two-letter registry code triggers a review warning. The summary, status filter, copy actions and export distinguish this case from a malformed registry. Unknown company types still fail the supported-type check. The [research notes](research.md) describe conflicting company labels and the evidence for industry code 00000.
 
 ## Count and display large batches
 

@@ -37,10 +37,29 @@ describe('CIN decoding', () => {
   })
 
   it('preserves leading zeroes and does not enforce allocation or cross-field rules', () => {
-    expect(validateCin('L00001MH0001PTC000000', 2026)).toMatchObject({
+    expect(validateCin('L00001MH1901PTC000000', 2026)).toMatchObject({
       valid: true,
-      details: { industryCode: '00001', year: '0001', registrationNumber: '000000' },
+      details: { industryCode: '00001', year: '1901', registrationNumber: '000000' },
     })
+  })
+
+  it.each(['0001', '1000', '1856'])('rejects implausible incorporation year %s', year => {
+    const result = validateCin(`L22210MH${year}PLC084781`, 2026)
+    expect(result).toMatchObject({ valid: false, errors: [{ field: 'year', code: 'early' }] })
+    expect(result.errors[0]?.message).toContain(year)
+    expect(result.errors[0]?.message).toContain('1857 to 2026')
+  })
+
+  it('identifies a five-digit year 10000 without shifting later fields', () => {
+    const result = validateCin('L22210MH10000PLC084781', 2026)
+    expect(result).toMatchObject({ valid: false, details: null, errors: [{ field: 'year', code: 'length' }] })
+    expect(result.errors[0]?.message).toMatch(/10000.*four digits/)
+  })
+
+  it('accepts the earliest year documented in the MCA list and later records', () => {
+    for (const cin of ['U74999RJ1857PLC000649','L50403WB1862PLC000114','L99999MH1863PLC000002']) {
+      expect(validateCin(cin, 2026)).toMatchObject({ valid: true, details: { year: cin.slice(8, 12) } })
+    }
   })
 
   it('accepts the current year starting at midnight in India', () => {
@@ -93,7 +112,6 @@ describe('CIN diagnostics', () => {
     ['L65 93PN2007PLC130076', 'industry', 'format'],
     ['L65\t93PN2007PLC130076', 'industry', 'format'],
     ['L65993P12007PLC130076', 'registry', 'format'],
-    ['L65993ZZ2007PLC130076', 'registry', 'unsupported'],
     ['L65993PN2O07PLC130076', 'year', 'format'],
     ['L65993PN0000PLC130076', 'year', 'zero'],
     ['L65993PN2027PLC130076', 'year', 'future'],
@@ -107,23 +125,35 @@ describe('CIN diagnostics', () => {
     ['L65993PN2007PLC13007٣', 'registration', 'format'],
     ['L65993P😀2007PLC130076', 'registry', 'format'],
     ['L65993PN2007PℓC130076', 'companyType', 'format'],
-    ['L65993PN2007PLC13\u200b076', 'registration', 'format'],
   ])('isolates the error in %j', (input, field, code) => {
     const result = validateCin(input, 2026)
     expect(result).toMatchObject({ original: input, normalized: input, valid: false, details: null })
     expect(result.errors).toEqual([{ field, code, message: expect.stringMatching(/\S/) }])
   })
 
+  it('marks an unfamiliar two-letter registry for review, retaining all other fields', () => {
+    const result = validateCin('L65993ZZ2007PLC130076', 2026)
+    expect(result).toMatchObject({ valid: null, errors: [], warning: { field: 'registry', code: 'unsupported' },
+      details: { registryCode: 'ZZ', state: 'ZZ', year: '2007', registrationNumber: '130076' } })
+  })
+
+  it('identifies a replaced registration digit as an invisible character', () => {
+    expect(validateCin('L65993PN2007PLC13\u200b076', 2026)).toMatchObject({
+      valid: false, errors: [{ field: 'registration', code: 'invisible', position: 18, character: 'U+200B' }],
+    })
+  })
+
   it('explains unsupported values without claiming a registry lookup', () => {
-    const errors = validateCin('U12345ZZ2000XYZ123456', 2026).errors
-    expect(errors[0]?.message).toMatch(/ZZ.*unsupported.*reference list/)
-    expect(errors[1]?.message).toMatch(/XYZ.*unsupported.*reference list/)
+    const { warning, errors } = validateCin('U12345ZZ2000XYZ123456', 2026)
+    expect(warning?.message).toMatch(/ZZ.*unsupported.*reference list/)
+    expect(errors[0]?.message).toMatch(/XYZ.*unsupported.*reference list/)
   })
 
   it('reports a bad listing, unknown registry and future year together', () => {
     const result = validateCin('X65993ZZ9999PLC130076', 2026)
+    expect(result.warning).toMatchObject({ field: 'registry', code: 'unsupported' })
     expect(result.errors.map(({ field, code }) => [field, code])).toEqual([
-      ['listing', 'format'], ['registry', 'unsupported'], ['year', 'future'],
+      ['listing', 'format'], ['year', 'future'],
     ])
   })
 

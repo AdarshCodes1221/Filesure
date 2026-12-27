@@ -48,6 +48,7 @@ export function Header() {
         <h3 className="mt-4 font-semibold">CIN · {t.cin}</h3>
         <code className="accent my-2 block break-all">L65993PN2007PLC130076</code>
         <p>{t.cinGuide}</p>
+        <p className="mt-2">{t.yearGuide}</p>
         <h3 className="mt-5 font-semibold">LLPIN · {t.llpin}</h3>
         <code className="accent my-2 block">AAC-9147</code>
         <p>{t.llpGuide} {t.llpNote}</p>

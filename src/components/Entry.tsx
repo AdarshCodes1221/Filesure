@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ArrowRight, ListPlus, Undo2, LockKeyhole, Trash2 } from 'lucide-react'
+import { removeInvisible } from '../validation/shared'
 import { countIdentifiers } from '../batch/process'
 import { usePreferences } from '../i18n/Preferences'
 
@@ -15,20 +16,21 @@ AAA1234`
 type Props = {
   input: string
   busy: boolean
+  hasInvisible: boolean
   error: string
   edit: (value: string) => void
   check: () => void
 }
 
-export function Entry({ input, busy, error, edit, check }: Props) {
+export function Entry({ input, busy, hasInvisible, error, edit, check }: Props) {
   const editor = useRef<HTMLTextAreaElement>(null)
   const numbers = useRef<HTMLDivElement>(null)
   const { t } = usePreferences()
   const count = countIdentifiers(input)
   const [previous, setPrevious] = useState('')
-  const [feedback, setFeedback] = useState<'cleared' | 'replaced' | 'restored' | null>(null)
+  const [feedback, setFeedback] = useState<'cleared' | 'replaced' | 'restored' | 'cleaned' | null>(null)
 
-  function replace(value: string, action: 'cleared' | 'replaced' | 'restored') {
+  function replace(value: string, action: 'cleared' | 'replaced' | 'restored' | 'cleaned') {
     setPrevious(action === 'restored' ? '' : input)
     setFeedback(action)
     edit(value)
@@ -89,6 +91,11 @@ export function Entry({ input, busy, error, edit, check }: Props) {
           <span>{t.count(count)}</span><kbd className="text-xs" lang="en">Ctrl / ⌘ + Enter</kbd>
         </div>
       </div>
+      {hasInvisible && <div className="warning mt-3 flex flex-wrap items-center justify-between gap-x-2 rounded-lg px-3 py-1">
+        <span className="text-sm">{t.hiddenFound}</span>
+        <button id="clean-input" type="button" className="quiet underline" disabled={busy}
+          onClick={() => replace(removeInvisible(input), 'cleaned')}>{t.clean}</button>
+      </div>}
       {error && <p id="error" role="alert" className="danger mt-3 font-medium">{error}</p>}
       <div role="status">
         {feedback && <div className="tint mt-3 flex flex-wrap items-center justify-between gap-x-2 rounded-lg px-3 py-1">

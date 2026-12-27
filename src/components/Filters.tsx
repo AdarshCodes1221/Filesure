@@ -15,6 +15,7 @@ export function Filters({ value, change }: { value: Criteria; change: (next: Cri
       <select aria-label={t.validity} className="control max-w-full grow sm:grow-0" value={value.validity}
         onChange={e => change({ ...value, validity: e.target.value })}>
         <option value="">{t.allStatuses}</option><option value="valid">{t.valid}</option><option value="invalid">{t.invalid}</option>
+        <option value="review">{t.review}</option>
       </select>
       <select aria-label={t.byEntity} className="control max-w-full grow sm:grow-0" value={value.kind}
         onChange={e => change({ ...value, kind: e.target.value })}>

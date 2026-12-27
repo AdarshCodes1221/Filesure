@@ -8,6 +8,7 @@ The review used the working checker and the [FileSure search](https://www.filesu
 | --- | --- |
 | Desktop | [Empty editor](screenshots/desktop-light-empty.png) · [Mixed results](screenshots/desktop-light-mixed.png) · [10,000 rows](screenshots/large-batch-10000.png) |
 | Expanded errors | [English, dark](screenshots/desktop-dark-details.png) · [Hindi, light](screenshots/desktop-hindi-results.png) |
+| Validation feedback | [Incorporation year and registry review](screenshots/year-review.png) · [Invisible character in an LLPIN](screenshots/invisible-character.png) |
 | Industry comparison | [Desktop](screenshots/industry-comparison.png) · [Hindi mobile card](screenshots/industry-hindi.png) |
 | Mobile | [English, light](screenshots/mobile-light-editor.png) · [हिन्दी, dark](screenshots/mobile-dark-hindi.png) · [Expanded card](screenshots/mobile-dark-details.png) |
 
@@ -24,7 +25,7 @@ The original editor showed line numbers beside placeholder identifiers. Four zer
 | Informative feedback | The editor counts nonblank lines. Status regions announce processing, totals, filter matches and clipboard or export outcomes. |
 | Closure | A completed check states how many entries need review and links to the result rows. Counts distinguish repeat occurrences from invalid formats. |
 | Error prevention | Input guidance sits next to the editor. Blank checks retain focus and explain what to enter. Editing removes outdated totals and export controls. |
-| Reversal | Clear and sample replacement offer a single undo for previous input. Filter reset restores the full selection. |
+| Reversal | Clear, hidden-character cleanup and sample replacement offer a single undo for previous input. Filter reset restores the full selection. |
 | User control | Language and appearance can change mid-review without resetting the batch, selected filters, page, page size or open row. Users decide when to submit. |
 | Recognition over recall | Examples, the keyboard shortcut, inline error cues and expandable field explanations reduce the need to remember codes or lengths. |
 

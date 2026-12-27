@@ -25,7 +25,7 @@ it('encodes all CSV fields, preserves zeroes, and retains original line referenc
   expect(toCsv(rows.slice(3, 4))).toContain('"Yes","2",""')
 })
 
-it.each(['=1+1','+1','-1','@SUM(A1)',' \t=1','\r=1','\n+1','\u200b@x','\0=1','＠A','  ＝2','＋1','－1'])(
+it.each(['=1+1','+1','-1','@SUM(A1)',' \t=1','\r=1','\n+1','\u200b@x','\ufe0f=1','\u2060\t+2','\u034f-2','\uFEFF@x','\0=1','＠A','  ＝2','＋1','－1'])(
   'neutralizes spreadsheet formula prefixes in %j', value => {
     expect(csvCell(value).startsWith('"\'')).toBe(true)
   })

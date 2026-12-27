@@ -67,7 +67,7 @@ function lookup(code: string): Industry {
 }
 
 export function industryFor(row: Row): Industry | null {
-  if (!row.valid) return null
+  if (row.valid === false) return null
   if (row.kind === 'LLPIN') return { code: '', matches: [], notice: 'llp' }
   return lookup(row.details.industryCode)
 }
@@ -86,7 +86,7 @@ export function industryDescription(row: Row) {
 }
 
 export function matchesIndustry(row: Row, query: string) {
-  if (!row.valid || row.kind !== 'CIN') return false
+  if (row.valid === false || row.kind !== 'CIN') return false
   return lookup(row.details.industryCode).matches.some(m =>
     m.english.toUpperCase().includes(query) || m.hi.includes(query))
 }

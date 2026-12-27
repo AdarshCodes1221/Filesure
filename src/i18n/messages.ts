@@ -1,9 +1,15 @@
+import { FIRST_CIN_YEAR } from '../validation/cin'
+
 export const en = {
   language: 'Language', theme: 'Theme', light: 'Light', dark: 'Dark', system: 'System',
+  review: 'Review', problems: 'What to fix', reviewRegistry: 'Check the registry',
+  yearGuide: `Use a year from ${FIRST_CIN_YEAR} through the current year in India. An unfamiliar two-letter registry code needs review. Remove any hidden characters before checking again.`,
   guide: 'Format guide', close: 'Close guide',
   title: 'CIN & LLPIN Checker', intro: 'Check company and LLP identifiers in bulk and spot duplicate entries.',
   identifiers: 'Identifiers', instructions: 'Enter one CIN or LLPIN per line. You can mix both types.',
   placeholder: 'Paste your list here', sample: 'Try sample', clear: 'Clear', undo: 'Undo',
+  hiddenFound: 'Hidden characters detected. Review Details before removing them.',
+  clean: 'Remove from all lines', cleaned: 'Hidden characters removed. Check the list again.', reviewHidden: 'Review cleanup option',
   cleared: 'Input cleared.', replaced: 'Sample loaded.', restored: 'Previous input restored.',
   check: 'Check identifiers', busy: 'Checking identifiers…', privacy: 'Processed locally in your browser',
   count: (n: number) => `${n.toLocaleString('en-IN')} identifier${n === 1 ? '' : 's'}`,
@@ -22,7 +28,7 @@ export const en = {
   industryScope: 'Adapted from MoSPI NIC-2004 and NIC-2008. A match does not verify the edition used or the company’s current activities.',
   caveat: 'Some historical codes may be missing. Sources disagree on some company types, including FLC. Confirm ownership and registration with the MCA.',
   summary: 'Validation summary', total: 'Total checked', valid: 'Valid', invalid: 'Invalid', duplicates: 'Duplicates',
-  repeat: 'Only repeats after the first count as duplicates. Each also counts as valid or invalid.',
+  repeat: 'Only repeats after the first count as duplicates. Each keeps its own status.',
   complete: (n: number, bad: number) => bad
     ? `${bad} of ${n} ${bad === 1 ? 'needs' : 'need'} review. Open Details to see why.`
     : n === 1 ? 'This identifier passed the format check.' : `All ${n} passed the format check.`,
@@ -50,10 +56,14 @@ export const en = {
 
 export const hi: typeof en = {
   language: 'भाषा', theme: 'थीम', light: 'हल्की', dark: 'गहरी', system: 'सिस्टम',
+  review: 'जाँचें', problems: 'क्या सुधारें', reviewRegistry: 'रजिस्ट्री की जाँच करें',
+  yearGuide: `गठन का साल ${FIRST_CIN_YEAR} से भारत में मौजूदा साल तक होना चाहिए। दो अक्षरों का अनजान रजिस्ट्री कोड मूल दस्तावेज़ से मिलाएँ। अदृश्य चिह्न हटाकर फिर जाँचें।`,
   guide: 'फ़ॉर्मैट गाइड', close: 'गाइड बंद करें',
   title: 'CIN और LLPIN की जाँच', intro: 'कई कंपनियों और LLP के नंबर एक साथ जाँचें और दोहराए गए नंबर पहचानें।',
   identifiers: 'पहचान नंबर', instructions: 'हर लाइन में एक CIN या LLPIN लिखें। दोनों एक ही सूची में डाल सकते हैं।',
   placeholder: 'अपनी सूची यहाँ पेस्ट करें', sample: 'नमूना देखें', clear: 'हटाएँ', undo: 'वापस लाएँ',
+  hiddenFound: 'अदृश्य चिह्न मिले। उन्हें हटाने से पहले विवरण देखें।',
+  clean: 'सभी लाइनों से हटाएँ', cleaned: 'अदृश्य चिह्न हट गए। सूची फिर जाँचें।', reviewHidden: 'हटाने का विकल्प देखें',
   cleared: 'सूची हटा दी गई।', replaced: 'नमूना भर दिया गया।', restored: 'पिछली सूची वापस आ गई।',
   check: 'नंबर जाँचें', busy: 'जाँच हो रही है…', privacy: 'जाँच आपके ब्राउज़र में ही होती है',
   count: n => `${n.toLocaleString('en-IN')} नंबर`,
@@ -72,7 +82,7 @@ export const hi: typeof en = {
   industryScope: 'MoSPI की NIC-2004 और NIC-2008 सूचियों का रूपांतरण। कोड मिलने से लागू संस्करण या कंपनी के मौजूदा काम की पुष्टि नहीं होती।',
   caveat: 'कुछ पुराने कोड हमारी सूची में नहीं हैं। FLC जैसे कोड के अर्थ पर अलग-अलग स्रोतों में मतभेद हैं। मालिकाना हक और पंजीकरण की पुष्टि MCA से करें।',
   summary: 'जाँच का सारांश', total: 'कुल जाँचे गए', valid: 'सही', invalid: 'गलत', duplicates: 'दोहराए गए',
-  repeat: 'पहली बार के बाद आए वही नंबर दोहराव में गिने जाते हैं। वे सही या गलत की गिनती में भी शामिल हैं।',
+  repeat: 'पहली बार के बाद आए वही नंबर दोहराव में गिने जाते हैं। हर नंबर का नतीजा अलग दिखता है।',
   complete: (n, bad) => bad ? `${n} में से ${bad} की दोबारा जाँच करें। कारण के लिए विवरण देखें।`
     : n === 1 ? 'इस नंबर का फ़ॉर्मैट सही है।' : `सभी ${n} नंबरों का फ़ॉर्मैट सही है।`,
   results: 'नतीजे', view: 'नतीजे देखें', search: 'नंबर या उद्योग खोजें', validity: 'जाँच के नतीजे से छाँटें', allStatuses: 'सभी नतीजे',

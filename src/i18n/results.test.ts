@@ -15,13 +15,13 @@ it('covers the full registry and type dictionaries with Hindi names', () => {
 })
 
 it('decodes for display without changing any business fields or the exported data', () => {
-  const batch = rows(' u00000pn0001ptc000012 \nAAC-9147\nXYZ\nAAC-9147')
+  const batch = rows(' u00000pn1901ptc000012 \nAAC-9147\nXYZ\nAAC-9147')
   const original = structuredClone(batch)
   const csv = toCsv(batch)
   for (const row of batch) expect(displayFields(row, 'en')).toEqual(fields(row))
   expect(displayFields(batch[0]!, 'hi')).toMatchObject({
     state: 'पुणे, महाराष्ट्र', listing: 'गैर-सूचीबद्ध', type: 'प्राइवेट लिमिटेड कंपनी',
-    year: '0001', industry: '00000', registration: '000012',
+    year: '1901', industry: '00000', registration: '000012',
   })
   expect(displayFields(batch[1]!, 'hi')).toMatchObject({
     listing: 'लागू नहीं', state: 'नंबर में नहीं है', year: 'नंबर में नहीं है', entity: 'LLP',
@@ -32,7 +32,7 @@ it('decodes for display without changing any business fields or the exported dat
 })
 
 it.each([
-  ['X65993ZZ9999XYZ130076', ['पहले स्थान', 'ZZ', 'मौजूदा साल', 'XYZ']],
+  ['X65993ZZ9999XYZ130076', ['पहले स्थान', 'मौजूदा साल', 'XYZ', 'ZZ']],
   ['U00000DL0000PTC000001', ['0000']],
   ['L65993PN2007PLC13007', ['21 चिह्न']],
   ['AAA1234', ['8 चिह्न', 'हाइफ़न']],
@@ -40,8 +40,9 @@ it.each([
   ['unrelated', ['पहचान में नहीं आया']],
 ] as const)('localizes all reported errors for %s by code and field', (input, phrases) => {
   const row = rows(input)[0]!
-  expect(row.errors).toHaveLength(phrases.length)
-  row.errors.forEach((error, i) => {
+  const issues = row.kind === 'CIN' && row.warning ? [...row.errors, row.warning] : row.errors
+  expect(issues).toHaveLength(phrases.length)
+  issues.forEach((error, i) => {
     expect(explain(row, error, 'en')).toBe(error.message)
     expect(explain(row, { ...error, message: 'changed' }, 'hi')).toContain(phrases[i])
   })

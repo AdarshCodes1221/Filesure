@@ -11,17 +11,19 @@ const headers = [
 // CSV has no native text type. Quote every cell and protect formula starters,
 // including full-width variants hidden behind spaces or control characters.
 export function csvCell(value: string) {
-  const hazardous = /^[\s\p{Cc}\p{Cf}]*[=+@\-＝＋＠－]/u.test(value) || /^[\t\n\r]/.test(value)
+  const hazardous = /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}]*[=+@\-＝＋＠－]/u.test(value) || /^[\t\n\r]/.test(value)
   return '"' + (hazardous ? "'" : '') + value.replaceAll('"', '""') + '"'
 }
 
 export function toCsv(rows: Row[]) {
   const records = rows.map(row => {
     const data = fields(row)
+    const diagnostics = row.errors.map(error => error.message)
+    if (row.kind === 'CIN' && row.warning) diagnostics.push('Review: ' + row.warning.message)
     return [
-      String(row.line), row.original, row.normalized, row.kind, row.valid ? 'Valid' : 'Invalid',
+      String(row.line), row.original, row.normalized, row.kind, row.valid === null ? 'Review' : row.valid ? 'Valid' : 'Invalid',
       data.entity, data.listing, data.state, data.year, data.type, data.industry, data.registration,
-      row.duplicate ? 'Yes' : 'No', String(row.firstLine), row.errors.map(e => e.message).join(' | '),
+      row.duplicate ? 'Yes' : 'No', String(row.firstLine), diagnostics.join(' | '),
       industryDescription(row),
     ]
   })

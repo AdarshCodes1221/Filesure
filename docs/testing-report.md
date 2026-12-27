@@ -1,4 +1,4 @@
-# Bilingual interface verification
+# Validation and interface verification
 
 27 December 2026 · Windows x64 · Node 22.23.3 · npm 10.9.9 · Microsoft Edge 159.0.4402.78
 
@@ -7,26 +7,32 @@
 | Check | Observed result |
 | --- | --- |
 | Original release installation | `npm ci --no-fund` in a separate working folder succeeded and the project built there |
-| `npm test -- --silent=false` | 197 passed across 7 files in 1.17 s |
-| `npm run lint -- --format json` | 35 files checked, no diagnostics |
+| `npm test -- --silent=false` | 214 passed across 8 files in 1.49 s |
+| `npm run lint -- --format json` | 37 files checked, no diagnostics |
 | `npx tsc --noEmit` | Local TypeScript compiler exited successfully |
 | `npm run build` | Type-check passed and Vite produced static HTML, CSS and JavaScript in `dist/` |
-| `npm run test:e2e` | 26 passed in 52.1 s against the production preview, one worker |
+| `npm run test:e2e` | 29 passed in 1.0 min against the production preview, one worker |
 | `npm audit` | 0 known vulnerabilities reported |
 
-Run the build before the browser tests. The suite starts its own server on port 4173 and uses the system clipboard. The web server logged a terminal colour preference warning. No page exceptions, browser console errors, HTTP failures or external HTTP requests were reported by the test assertions.
+Run the build before the browser tests. The suite starts its own server on port 14173 and uses the system clipboard. Windows had reserved the previous port 4173, so Vite preview and Playwright now use the same available alternative. No page exceptions, browser console errors, HTTP failures or external HTTP requests were reported by the test assertions.
 
 ## What was exercised
 
-- **Validation.** The original 126 tests cover the six CIN segments, all 42 registry spellings, 12 company types, LLPIN, year boundaries in India, leading zeroes, Unicode lookalikes, multiple errors and malformed lengths. [Evidence](registry-evidence.md) records examples and source quality.
-- **Batch processing.** Tests cover CRLF, LF and CR, blank lines, original line positions, valid and invalid duplicates, unsupported text, single edits at every CIN position, a 150,000-character line and mixed batches. Unknown values are invalid. Later occurrences count as duplicates.
+- **Validation.** Tests cover the six CIN segments, all 42 registry spellings, 12 company types, LLPIN, year boundaries in India, leading zeroes, Unicode lookalikes, multiple errors and malformed lengths. [Evidence](registry-evidence.md) records examples and source quality.
+- **Batch processing.** Tests cover CRLF, LF and CR, blank lines, original line positions, valid and invalid duplicates, unsupported text, single edits at every CIN position, a 150,000-character line and mixed batches. Unrecognized identifier formats are invalid. An otherwise sound CIN with an unfamiliar registry pair goes to Review. Later occurrences count as duplicates.
 - **Interaction.** [Playwright](../e2e/checker.spec.ts) tested an empty check, sample data, actual paste, expanded fields, keyboard navigation, combined filters, pagination, copied values, downloaded CSV contents, clearing, stale results and a simulated clock failure followed by recovery.
 - **Privacy and safety.** Tests exercise denied clipboard access, escaped HTML, formula starters and CSV quoting. The privacy scenario observed no HTTP requests during checking and found empty local and session storage with default preferences. Explicit preference changes wrote only the two expected keys. Reloading kept these choices and cleared the input. These checks cover the exercised paths only.
 - **Accessibility.** Keyboard tests verified focus, guide dismissal, submission, header selectors and row expansion. The original browser suite also ran axe on expanded results at 320 and 1440 px.
 
+## Year, registry and invisible character regressions
+
+- [CIN tests](../src/validation/cin.test.ts) and [batch tests](../src/batch/diagnostics.test.ts) cover early years, the 1857 boundary, five-digit years, historical records, warnings and hidden characters.
+- [Browser tests](../e2e/diagnostics.spec.ts) checked summary focus, line-level explanations, Review filtering and copy exclusions, explicit cleanup and undo at 320 and 1440 px. The Hindi dark results passed the selected axe checks at both widths.
+- A browser test expanded SVG-like input as text, checked that the handler never ran and inspected a downloaded CSV for apostrophes before formulas hidden by invisible characters. Native spreadsheet applications were outside this check.
+
 ## Bilingual display matrix
 
-The original 179 unit tests and 11 browser tests remain intact. Eight [localization unit tests](../src/i18n/results.test.ts), eight [preference and accessibility tests](../e2e/preferences.spec.ts) and five [touch and zoom tests](../e2e/display.spec.ts) extend coverage.
+See the [localization unit tests](../src/i18n/results.test.ts), [preference and accessibility tests](../e2e/preferences.spec.ts) and [touch and zoom tests](../e2e/display.spec.ts).
 
 Each size ran in English light, English dark, Hindi light and Hindi dark in Edge. All 36 requested combinations passed. Two additional sizes brought the total to 44.
 
@@ -53,21 +59,21 @@ The tests confirmed that changing language and appearance retained input, output
 
 ## Offline industry checks
 
-Ten [unit tests](../src/results/industry.test.ts) exercise 2,343 exact codes, 391 broader class references, printed alternatives, translations, leading zeroes, unknown codes, the historical zero code, LLPINs, invalid inputs, filtering, duplicates, year independence and CSV. The original validation, batch and registry modules remain unchanged.
+Ten [unit tests](../src/results/industry.test.ts) exercise 2,343 exact codes, 391 broader class references, printed alternatives, translations, leading zeroes, unknown codes, the historical zero code, LLPINs, invalid inputs, filtering, duplicates, year independence and CSV.
 
 Two additional [browser tests](../e2e/industry.spec.ts) disabled the network after loading the production build at 320 and 1120 px. The first check, opening details, English and Hindi searches, theme changes, filtering duplicates and CSV download succeeded without HTTP requests. The tests then restored connectivity for axe scans of the Hindi dark comparison. Neither scan reported selected-rule violations. An earlier offline probe found the Devanagari font was first requested on a language change. It now loads at startup.
 
 Both offline tests searched for Printing and expanded the result for [L22210MH1995PLC084781](screenshots/industry-22210.png). A separate manual comparison of the regenerated tables caught six 2004 labels that included a following heading across a page break. The generator now recognises headings at the top of the next page and a regression checks code 26939.
 
-An independent Vitest run within the suite created 10,000 valid-format CINs cycling through the NIC-2008 keys. Producing the English descriptions took **17.97 ms** and filtering for “wheat” took **10.14 ms**. Both measurements exclude batch validation and rendering. The cacheable production NIC module measured 278.39 kB before compression and 75.69 kB gzip.
+An independent Vitest run within the suite created 10,000 valid-format CINs cycling through the NIC-2008 keys. Producing the English descriptions took **16.49 ms** and filtering for “wheat” took **12.13 ms**. Both measurements exclude batch validation and rendering. The cacheable production NIC module measured 278.39 kB before compression and 75.69 kB gzip.
 
 ## Mixed-batch measurements
 
 | Rows | Batch engine | Paste to value | Submit to rendered results | Filter to rendered match |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.41 ms | 52 ms | 48 ms | 8 ms |
-| 1,000 | 4.23 ms | 50 ms | 30 ms | 6 ms |
-| 10,000 | 49.17 ms | 219 ms | 83 ms | 12 ms |
+| 100 | 1.13 ms | 38 ms | 46 ms | 14 ms |
+| 1,000 | 9.07 ms | 41 ms | 30 ms | 13 ms |
+| 10,000 | 90.45 ms | 209 ms | 116 ms | 12 ms |
 
 Each five-row group used a listed CIN, a distinct LLPIN, a malformed LLPIN, a malformed CIN and an unknown value. At 10,000 rows the expected and actual totals agreed on 4,000 valid, 6,000 invalid and 7,996 repeat occurrences. They comprised 4,000 company candidates, 4,000 LLP candidates and 2,000 unknowns. The initial page contained 25 result rows.
 
