@@ -15,7 +15,7 @@ Reviewed 27 December 2026. These are format checks only. A published record is e
 | 13–15 | Company type | Three ASCII letters. Support the twelve codes below. |
 | 16–21 | Registration | Six ASCII digits. Keep leading zeroes. No inferred allocation range. |
 
-Year bounds and ASCII restrictions are project rules. [MCA company list, page 93](https://www.mca.gov.in/LLP/dca/Defaulters_List/CompanyListS_Z.pdf#page=93) includes Sebok International (P) Ltd. with **U00000DL2000PTC108492**. Accept 00000 without assigning it an industry. Its precise meaning remains unclear.
+Year bounds and ASCII restrictions are project rules. [MCA company list, page 93](https://www.mca.gov.in/LLP/dca/Defaulters_List/CompanyListS_Z.pdf#page=93) includes Sebok International (P) Ltd. with **U00000DL2000PTC108492**. Accept 00000 without assigning it an industry. Its precise meaning remains unclear. See [offline industry research](industry.md) for the two MoSPI tables, corrections, edition conflicts and sources for the lookup.
 
 The [validator](../src/validation/cin.ts) checks structure and supported codes. It does not infer that a numeric registration has been assigned or that the combination of fields was issued.
 

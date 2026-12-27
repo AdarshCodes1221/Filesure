@@ -1,10 +1,11 @@
 import type { Row } from '../batch/process'
+import { industryDescription } from './industry'
 import { fields } from './fields'
 
 const headers = [
   'Line', 'Original identifier', 'Normalized identifier', 'Format', 'Validity',
   'Entity type', 'Listing', 'State or registry', 'Incorporation year', 'Company type',
-  'Industry code', 'Registration number', 'Duplicate', 'First line', 'Errors',
+  'Industry code', 'Registration number', 'Duplicate', 'First line', 'Errors', 'Industry description',
 ]
 
 // CSV has no native text type. Quote every cell and protect formula starters,
@@ -21,6 +22,7 @@ export function toCsv(rows: Row[]) {
       String(row.line), row.original, row.normalized, row.kind, row.valid ? 'Valid' : 'Invalid',
       data.entity, data.listing, data.state, data.year, data.type, data.industry, data.registration,
       row.duplicate ? 'Yes' : 'No', String(row.firstLine), row.errors.map(e => e.message).join(' | '),
+      industryDescription(row),
     ]
   })
   return [headers, ...records].map(record => record.map(csvCell).join(',')).join('\r\n') + '\r\n'

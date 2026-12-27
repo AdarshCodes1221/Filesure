@@ -1,4 +1,4 @@
-# Release verification
+# Bilingual interface verification
 
 27 December 2026 · Windows x64 · Node 22.23.3 · npm 10.9.9 · Microsoft Edge 159.0.4402.78
 
@@ -6,12 +6,12 @@
 
 | Check | Observed result |
 | --- | --- |
-| Clean installation | `npm ci --no-fund` in a separate working folder succeeded and the project built there |
-| `npm test -- --silent=false` | 179 passed across 5 files in 1.09 s |
-| `npm run lint -- --format json` | 25 files checked, no diagnostics |
+| Original release installation | `npm ci --no-fund` in a separate working folder succeeded and the project built there |
+| `npm test -- --silent=false` | 197 passed across 7 files in 1.17 s |
+| `npm run lint -- --format json` | 35 files checked, no diagnostics |
 | `npx tsc --noEmit` | Local TypeScript compiler exited successfully |
 | `npm run build` | Type-check passed and Vite produced static HTML, CSS and JavaScript in `dist/` |
-| `npm run test:e2e` | 11 passed in 20.5 s against the production preview, one worker |
+| `npm run test:e2e` | 26 passed in 52.1 s against the production preview, one worker |
 | `npm audit` | 0 known vulnerabilities reported |
 
 Run the build before the browser tests. The suite starts its own server on port 4173 and uses the system clipboard. The web server logged a terminal colour preference warning. No page exceptions, browser console errors, HTTP failures or external HTTP requests were reported by the test assertions.
@@ -21,17 +21,53 @@ Run the build before the browser tests. The suite starts its own server on port 
 - **Validation.** The original 126 tests cover the six CIN segments, all 42 registry spellings, 12 company types, LLPIN, year boundaries in India, leading zeroes, Unicode lookalikes, multiple errors and malformed lengths. [Evidence](registry-evidence.md) records examples and source quality.
 - **Batch processing.** Tests cover CRLF, LF and CR, blank lines, original line positions, valid and invalid duplicates, unsupported text, single edits at every CIN position, a 150,000-character line and mixed batches. Unknown values are invalid. Later occurrences count as duplicates.
 - **Interaction.** [Playwright](../e2e/checker.spec.ts) tested an empty check, sample data, actual paste, expanded fields, keyboard navigation, combined filters, pagination, copied values, downloaded CSV contents, clearing, stale results and a simulated clock failure followed by recovery.
-- **Privacy and safety.** Tests exercise denied clipboard access, escaped HTML, formula starters and CSV quoting. The privacy scenario observed no HTTP requests during checking and found empty local and session storage. These checks cover the exercised paths only.
-- **Responsive layout.** Browser tests captured screenshots at widths of 320, 375, 390, 768, 1024 and 1440 CSS pixels. They checked horizontal overflow, control heights, long inputs, result layouts, details and filtered downloads. The [desktop](screenshots/desktop.png) and [mobile](screenshots/mobile.png) captures use the built-in sample.
-- **Accessibility.** The axe checks on expanded results at 320 and 1440 pixels returned no violations for the selected WCAG tags. Keyboard tests verified focus, opening and closing the guide, submission and row expansion.
+- **Privacy and safety.** Tests exercise denied clipboard access, escaped HTML, formula starters and CSV quoting. The privacy scenario observed no HTTP requests during checking and found empty local and session storage with default preferences. Explicit preference changes wrote only the two expected keys. Reloading kept these choices and cleared the input. These checks cover the exercised paths only.
+- **Accessibility.** Keyboard tests verified focus, guide dismissal, submission, header selectors and row expansion. The original browser suite also ran axe on expanded results at 320 and 1440 px.
+
+## Bilingual display matrix
+
+The original 179 unit tests and 11 browser tests remain intact. Eight [localization unit tests](../src/i18n/results.test.ts), eight [preference and accessibility tests](../e2e/preferences.spec.ts) and five [touch and zoom tests](../e2e/display.spec.ts) extend coverage.
+
+Each size ran in English light, English dark, Hindi light and Hindi dark in Edge. All 36 requested combinations passed. Two additional sizes brought the total to 44.
+
+| Surface | Viewports in CSS pixels | Results |
+| --- | --- | --- |
+| Phones | 320 × 568, 360 × 800, 390 × 844, 430 × 932 | Single-column cards |
+| Tablets | 768 × 1024, 1024 × 768 | Two-column cards |
+| Laptop and desktops | 1366 × 768, 1920 × 1080, 2560 × 1440 | Table |
+| Additional regression cases | 375 × 900, 1440 × 900 | Cards and table |
+
+Playwright checked document width, clipped content, overlapping controls, button and selector heights, result layout and font availability. Editor and results screenshots for all nine requested sizes and four combinations were reviewed visually in contact sheets, with individual views checked at larger scale. The [screenshot gallery](interface.md) contains selected captures from the production preview. Full test images are local artifacts in `test-results/`.
+
+- **Touch and rotation** ran in all four combinations. The tests tapped controls, expanded a card, applied a filter, opened the guide and restored cleared input across 390 × 844, 844 × 390, 568 × 320 and 320 × 568.
+- **Native browser zoom** used separate temporary profiles at 100%, 125%, 200% and 400%. Measured widths were 1340, 1072, 670 and 335 CSS pixels. English light and Hindi dark results reflowed without document overflow. At high zoom, ordinary screenshot clipping initially captured blank backgrounds. Capturing the browser surface directly produced readable images for inspection.
+- **Accessibility** checks in all four combinations ran axe on the initial desktop view and expanded results at 320, 768, 1440 and 1920 px. No violations were reported for the selected WCAG tags (`wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`).
+
+Foreground and background contrast measurements in Edge covered muted text, action text, placeholder, footer, error text and status badges. The lowest sampled contrast was 5.84:1 in light mode and 7.39:1 in dark mode. Both were the invalid badge. These samples are not a complete contrast audit.
+
+Initial viewport tests found that the native header selectors had only 42 px inside their borders. The surrounding control now allocates enough height for a 44 px target. Screenshot review also found a partially visible seventh sample line. The desktop editor now fits all eight sample rows. A regression checks this at 1440 px.
+
+On the 320 × 568 display, the primary action initially fell below the viewport and the mobile editor showed part of another line. Moving padding outside the scroll area and using three complete lines on short phones kept the button visible. The test now checks its full visibility on that screen. A separate visual check showed the full CIN alongside line number 10,000. Expanded cards now stack the original and normalized values when two columns would split the identifier. Wider desktop layouts use up to 1480 px for the checker.
+
+The tests confirmed that changing language and appearance retained input, output, filtering, pagination and expanded details. Filtered exports matched across languages. System mode followed an emulated OS change, and the controls remained usable when storage was blocked.
+
+## Offline industry checks
+
+Ten [unit tests](../src/results/industry.test.ts) exercise 2,343 exact codes, 391 broader class references, printed alternatives, translations, leading zeroes, unknown codes, the historical zero code, LLPINs, invalid inputs, filtering, duplicates, year independence and CSV. The original validation, batch and registry modules remain unchanged.
+
+Two additional [browser tests](../e2e/industry.spec.ts) disabled the network after loading the production build at 320 and 1120 px. The first check, opening details, English and Hindi searches, theme changes, filtering duplicates and CSV download succeeded without HTTP requests. The tests then restored connectivity for axe scans of the Hindi dark comparison. Neither scan reported selected-rule violations. An earlier offline probe found the Devanagari font was first requested on a language change. It now loads at startup.
+
+Both offline tests searched for Printing and expanded the result for [L22210MH1995PLC084781](screenshots/industry-22210.png). A separate manual comparison of the regenerated tables caught six 2004 labels that included a following heading across a page break. The generator now recognises headings at the top of the next page and a regression checks code 26939.
+
+An independent Vitest run within the suite created 10,000 valid-format CINs cycling through the NIC-2008 keys. Producing the English descriptions took **17.97 ms** and filtering for “wheat” took **10.14 ms**. Both measurements exclude batch validation and rendering. The cacheable production NIC module measured 278.39 kB before compression and 75.69 kB gzip.
 
 ## Mixed-batch measurements
 
 | Rows | Batch engine | Paste to value | Submit to rendered results | Filter to rendered match |
 | ---: | ---: | ---: | ---: | ---: |
-| 100 | 0.86 ms | 44 ms | 54 ms | 8 ms |
-| 1,000 | 6.16 ms | 45 ms | 29 ms | 11 ms |
-| 10,000 | 66.61 ms | 248 ms | 111 ms | 14 ms |
+| 100 | 0.41 ms | 52 ms | 48 ms | 8 ms |
+| 1,000 | 4.23 ms | 50 ms | 30 ms | 6 ms |
+| 10,000 | 49.17 ms | 219 ms | 83 ms | 12 ms |
 
 Each five-row group used a listed CIN, a distinct LLPIN, a malformed LLPIN, a malformed CIN and an unknown value. At 10,000 rows the expected and actual totals agreed on 4,000 valid, 6,000 invalid and 7,996 repeat occurrences. They comprised 4,000 company candidates, 4,000 LLP candidates and 2,000 unknowns. The initial page contained 25 result rows.
 
@@ -41,4 +77,4 @@ An earlier simulated fill timed out on 10,000 lines. The browser suite now uses 
 
 ## Limits
 
-This run used desktop Edge with emulated viewport sizes. Physical devices, Firefox, Safari, manual screen-reader sessions, native spreadsheet round trips and a live Vercel deployment were not tested. Automated accessibility and dependency checks cannot establish full conformance or security. A valid identifier still requires separate registry verification.
+This run used desktop Edge with emulated viewport sizes. Physical devices, professional Hindi language review, Firefox, Safari, manual screen-reader sessions, native spreadsheet round trips and a live Vercel deployment were not tested. Automated accessibility and dependency checks cannot establish full conformance or security. A valid identifier still requires separate registry verification.

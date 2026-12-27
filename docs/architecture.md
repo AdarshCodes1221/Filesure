@@ -7,13 +7,15 @@ The checker is a static, single-page React application. Vite bundles the client 
 | Module | Responsibility |
 | --- | --- |
 | [App](../src/App.tsx) | Owns draft text, checked batch, busy state and error recovery. Reads the year once per submission. |
-| [Entry](../src/components/Entry.tsx) | Handles the labelled editor, physical line numbers, live count, sample and keyboard shortcut. |
+| [Entry](../src/components/Entry.tsx) | Handles the labelled editor, physical line numbers, live count, sample, one-step undo and keyboard shortcut. |
 | [Batch](../src/batch/process.ts) | Splits lines, detects likely families, calls validators, groups duplicates and aggregates totals. |
 | [Validation](../src/validation/) | Provides ASCII normalization, the India year helper, typed CIN and LLPIN checks and ordered errors. |
-| [Reference](../src/reference/) | Maps observed CIN registries and company categories to display labels. |
+| [Reference](../src/reference/) | Contains the registry and company type maps plus a separate offline industry dataset. |
+| [Presentation preferences](../src/i18n/) | Typed English and Hindi labels, localized error and code displays, and browser theme preferences. See [interface decisions](interface.md). |
 | [Components](../src/components/) | Render the guide, summary, filters, pagination and row details. A media query selects cards below 1120 CSS pixels and a table otherwise. |
-| [Results](../src/results/) | Selects matching rows, maps decoded fields and produces a local CSV download. |
-| [Browser tests](../e2e/checker.spec.ts) | Exercise the production preview. Vitest runs the colocated unit tests under `src/`. |
+| [Industry](../src/results/industry.ts) | Uses exact string keys only after validation. [The UI](../src/components/Industry.tsx) shows versioned matches or uncertainty. [Data provenance](industry.md) covers generation and attribution. |
+| [Results](../src/results/) | Searches identifiers and industry descriptions, maps decoded fields and appends one English industry column to the protected CSV. |
+| [Browser tests](../e2e/checker.spec.ts) | Exercise the production preview alongside [preferences and accessibility](../e2e/preferences.spec.ts) [touch, rotation and zoom](../e2e/display.spec.ts) and [disconnected lookup](../e2e/industry.spec.ts). Vitest runs the colocated unit tests under `src/`. |
 
 ## Batch contract
 
@@ -39,6 +41,6 @@ A map keyed by normalized text stores one first line per distinct value. Only su
 
 Editing a checked list immediately removes the old batch and its actions. The summary always describes the full checked batch. Search and filters derive a subset in input order. Page changes affect only the visible slice, initially 25 rows. Copy and export use the entire matching subset. Individual copy uses one normalized value.
 
-Processing scans input once with expected constant-time map operations per row. Memory scales with the input and retained results. Each filter change scans the checked rows. Pagination bounds the number of rendered results. Large batches yield a browser frame before synchronous checking. See [measurements](testing-report.md) and [trade-offs](development-decisions.md).
+Processing scans input once with expected constant-time map operations per row. Memory scales with the input and retained results. Each filter change scans the checked rows. Search checks three exact NIC maps per valid CIN. For unmatched nonzero codes ending in zero it can also read two separate four-digit class maps. It never chooses a classification by year. The NIC module and local fonts load at startup so neither lookup nor language switching requires another connection. Pagination bounds the number of rendered results. Large batches yield a browser frame before synchronous checking. See [measurements](testing-report.md) and [trade-offs](development-decisions.md).
 
-No result is posted to a server or written to browser storage by the app. User-initiated copies and downloads persist outside the page according to the user's browser and operating system.
+Only language and theme preferences may be saved in local storage. No result is posted to a server or written to browser storage by the app. User-initiated copies and downloads persist outside the page according to the user's browser and operating system.

@@ -2,11 +2,23 @@
 
 A browser-based checker for Indian Corporate Identity Numbers (CINs) and Limited Liability Partnership Identification Numbers (LLPINs). It helps reviewers find transcription errors and duplicate entries in a mixed list while keeping each result tied to the original line.
 
-**Scope:** A valid result means the identifier passes the local format and reference checks. It does not confirm MCA registration, activity, compliance, ownership or current listing. The app processes identifiers locally without a sign-in or registry request.
+[Try the sample](#try-it) · [Screenshots](#screenshots) · [Local setup](#local-setup) · [Test results](#verification)
 
-![Desktop checker showing the built-in sample, validation totals and first results](docs/screenshots/desktop.png)
+## The problem
 
-[View the mobile result card with expanded CIN details](docs/screenshots/mobile.png)
+A missing hyphen, a mistyped year or an extra space can be hard to find in a spreadsheet of thousands of identifiers. Paste the column once to see which lines need attention, why they failed and where each duplicate first appeared.
+
+**Valid means the format passed local checks.** Confirm registration, activity, ownership, compliance and current listing separately with the Ministry of Corporate Affairs (MCA). The checker runs in the browser without a sign-in or registry request.
+
+![Empty desktop editor with CIN and LLPIN examples](docs/screenshots/desktop-light-empty.png)
+
+## Core features
+
+- Check a mixed list, keep line numbers and inspect all applicable errors for each entry.
+- Look up CIN industry descriptions offline. Search English activities or Hindi labels and include the description in CSV.
+- Review a paginated table or cards below 1120 CSS pixels. Search, combine filters and export all matches, including other pages.
+- Switch between **English** and **हिन्दी** or **Light**, **Dark** and **System** without losing the batch. System follows the device's colour preference. Only explicitly selected language and theme preferences are saved.
+- Restore the previous text after clearing or replacing it with the sample. Editing or checking again ends the undo opportunity.
 
 ## Try it
 
@@ -17,9 +29,55 @@ A browser-based checker for Indian Corporate Identity Numbers (CINs) and Limited
 
 The sample yields **8 checked, 5 valid, 3 invalid and 1 duplicate**. A repeat still counts towards validity. The first occurrence stays unflagged. Changing the input clears stale results.
 
+## Offline industry lookup
+
+For a valid CIN, the checker reads positions 2–6 as a five-digit string. It searches local tables adapted from MoSPI’s [NIC-2004 classification](https://www.mospi.gov.in/sites/default/files/main_menu/national_industrial_classification/nic_2004_struc_detail.pdf) and [NIC-2008 workbook](https://www.mospi.gov.in/nic-2008-codefinder). Once the app loads, lookup, search and CSV export work offline.
+
+| Coverage | Industry codes | What appears in the results |
+| --- | ---: | --- |
+| Exact five-digit matches | 2,343 | The description and source edition. Open **Details** to compare overlapping entries such as `01111`. |
+| Broader class only | 391 | For some codes ending in zero, the first four digits identify a class. The original code stays visible. |
+| **Total with industry information** | **2,734** | The bundled tables contain 2,917 description records across both editions. |
+
+For example, `L22210MH1995PLC084781` contains `22210`. Neither edition lists that exact subclass. The checker shows **Printing** under NIC-2004 class `2221` and explains the difference.
+
+![Expanded CIN details showing code 22210 and the broader NIC-2004 class 2221 for Printing](docs/screenshots/industry-22210.png)
+
+The incorporation year does not determine the edition. A match cannot establish current business activity. Missing descriptions and historical `00000` codes leave the format result unchanged. LLPINs have no industry field. Invalid identifiers receive no inferred industry.
+
+[Sources, reuse terms and how the data was checked](docs/industry.md)
+
+## Screenshots
+
+![Dark desktop results showing three errors for a single CIN](docs/screenshots/desktop-dark-details.png)
+
+| English editor | हिन्दी में डार्क मोड | Expanded CIN card |
+| --- | --- | --- |
+| ![Light mobile editor](docs/screenshots/mobile-light-editor.png) | ![Hindi mobile editor in dark mode](docs/screenshots/mobile-dark-hindi.png) | ![Mobile details with the original CIN and its six fields](docs/screenshots/mobile-dark-details.png) |
+
+<details>
+<summary>Compare NIC editions in English and Hindi</summary>
+
+![Desktop comparison of the two NIC descriptions for 01111](docs/screenshots/industry-comparison.png)
+
+![Hindi mobile card with both NIC editions and their English descriptions](docs/screenshots/industry-hindi.png)
+
+</details>
+
+<details>
+<summary>Review mixed results, Hindi error details and a 10,000-row batch</summary>
+
+![Desktop sample with five valid rows, three invalid rows and one repeat](docs/screenshots/desktop-light-mixed.png)
+
+![Hindi desktop results with three expanded validation errors](docs/screenshots/desktop-hindi-results.png)
+
+![Large batch with 10,000 checked identifiers and the first page of results](docs/screenshots/large-batch-10000.png)
+
+</details>
+
 ## Local setup
 
-Use Node.js 22.12 or newer within the 22.x line and npm. The release checks used Node 22.23.3 and npm 10.9.9.
+Use Node.js 22.12 or newer within the 22.x line and npm. The local checks used Node 22.23.3 and npm 10.9.9.
 
 ```sh
 git clone https://github.com/AdarshCodes1221/Filesure.git
@@ -32,7 +90,7 @@ Open the local URL printed by Vite. No environment file is required. For the pro
 
 ## Architecture
 
-React and strict TypeScript handle the interface and data contracts. Vite builds static assets, Tailwind CSS provides styling and Lucide React supplies icons. Vitest, Playwright, axe and Oxlint cover verification.
+The application is a static single page. React and strict TypeScript handle the interface and data contracts. Vite builds static assets, Tailwind CSS provides styling and Lucide React supplies icons. Vitest, Playwright, axe and Oxlint cover verification.
 
 ```mermaid
 flowchart TD
@@ -46,43 +104,67 @@ flowchart TD
   E --> G
   F --> G
   G --> H[Full batch summary]
-  G --> I[Search and filters]
+  G --> L[Read industry code from valid CINs]
+  M[Bundled NIC editions and Hindi labels] --> L
+  L --> I[Identifier and activity search plus filters]
+  G --> I
   I --> J[Paginated table or cards]
   I --> K[Copy or export matching rows]
 ```
 
 See [module responsibilities](docs/architecture.md) and [engineering decisions](docs/development-decisions.md).
 
+## Accessibility and Shneiderman’s Eight Golden Rules
+
+| Rule | How the checker applies it |
+| --- | --- |
+| Strive for consistency | Tables and cards share labels, status icons and colours. Each status includes text. |
+| Seek universal usability | English and Hindi, bundled fonts, keyboard controls, visible focus and responsive layouts support different readers and displays. |
+| Offer informative feedback | A live count excludes blank lines. Status messages announce progress, filter matches and copy or export outcomes. |
+| Design dialogs to yield closure | A completed check shows totals and links to the rows that need review. |
+| Prevent errors | Examples show the required formats. Empty submissions focus the editor. Edits remove stale export actions. |
+| Permit easy reversal | Undo restores cleared or replaced text. Reset filters brings back all rows. |
+| Keep users in control | Users choose when to validate, change appearance, copy or download. |
+| Reduce short-term memory load | The format guide, original input, first occurrence and field breakdown are available during review. |
+
+See [interface decisions](docs/interface.md) for storage, focus and language behaviour.
+
 ## Validation rules
 
 | Identifier | Example | Checks |
 | --- | --- | --- |
-| CIN | `L65993PN2007PLC130076` | L/U, five industry digits, two registry letters, four year digits, three company-type letters and six registration digits |
+| CIN | `L65993PN2007PLC130076` | 21 characters with L (listed) or U (unlisted), five industry digits, two registry letters, four year digits, three company-type letters and six registration digits |
 | LLPIN | `AAC-9147` | Three ASCII letters, a standard hyphen and four ASCII digits |
 
 - Normalize ASCII case and surrounding whitespace. Preserve internal mistakes and leading zeroes. Blank lines are skipped.
 - Check all reliable segments independently. A shifted CIN receives a length error. A recognizable malformed LLPIN can still get separator or suffix feedback.
 - Accept historical industry code `00000`. Reject year `0000` and years after the current year in India.
-- Recognize 42 registry spellings and 12 company types. An unsupported code may reflect a gap in the reference data. Detection of very damaged inputs is heuristic.
+- Recognize 42 registry spellings, including `PN`, `CT`, `UR` and `TS`, and 12 company types (`PLC`, `PTC`, `OPC`, `GOI`, `SGC`, `NPL`, `FTC`, `FLC`, `GAP`, `GAT`, `ULL`, `ULT`). An unsupported code may reflect a gap in the reference data. Detection of very damaged inputs is heuristic.
 - LLPINs do not encode a state or year. Listing is inapplicable.
 
 The [MoSPI ASI manual](https://mospi.gov.in/sites/default/files/publication_reports/ASI/ASI_Manual_2021-22.pdf#page=23) describes CIN segments. An [MCA public notice](https://www.mca.gov.in/Ministry/pdf/PublicNoticeLLPAct_06122018.pdf#page=2) supplies LLPIN examples. See [research and conflicting definitions](docs/research.md) and [registry evidence](docs/registry-evidence.md) for the supporting records.
 
-**CSV import:** Select text columns in spreadsheet software to retain leading zeroes. Formula-like values are prefixed with an apostrophe. CSV has no built-in column types.
+## Known limitations
+
+Reference lists reflect observed records and can miss historical or newly assigned codes. Only the five-digit shape affects industry validation. Lookup requires a successful initial page load. Hindi descriptions cover 81 edition-specific subclasses and four additional class labels. Other matches show their Hindi group with the precise English activity. The year check depends on the device clock. Checking runs on the main thread, so very large lists can pause interaction.
+
+CSV appends an English **Industry description** column after Errors. Exported labels and messages stay in English in both languages. Select text columns in spreadsheet software to retain leading zeroes. Formula-like values are prefixed with an apostrophe. CSV has no built-in column types.
 
 ## Verification
 
 | Command | Purpose | Release result |
 | --- | --- | --- |
-| `npm test` | Vitest unit and regression tests | 179 passed |
+| `npm test` | Vitest unit and regression tests | 197 passed |
 | `npm run lint` | Oxlint | No diagnostics |
 | `npx tsc --noEmit` | Strict TypeScript check | Passed |
 | `npm run build` | Type-check and bundle to `dist/` | Passed |
-| `npm run test:e2e` | Playwright against the production build | 11 passed |
+| `npm run test:e2e` | Playwright against the production build | 26 passed |
 
 Build before running the browser suite. Close any existing preview on port 4173. On Windows the configuration uses installed Microsoft Edge. On other platforms run `npx playwright install chromium` first. Clipboard tests replace clipboard contents with sample data.
 
-See the [testing report](docs/testing-report.md) for performance measurements, accessibility coverage and remaining limitations.
+On 27 December 2026, Playwright exercised 11 viewport sizes in both languages and both explicit themes in desktop Edge. The 44 combinations include all 36 requested cases. Selected axe checks reported zero violations. Touch and orientation were emulated. Native zoom ran from 100% to 400%.
+
+In a single local run, **10,000 mixed rows** took **49.17 ms** in the batch engine. Separate browser measurements recorded **219 ms** to paste, **83 ms** from submit to rendered results and **12 ms** to filter. A separate 10,000-CIN benchmark produced English descriptions in **17.97 ms** and searched them in **10.14 ms**. Timings vary by device and workload. See the [testing report](docs/testing-report.md) for smaller batches, methods and coverage limits.
 
 ## Deploy on Vercel
 
@@ -101,6 +183,8 @@ Import [AdarshCodes1221/Filesure](https://github.com/AdarshCodes1221/Filesure) a
 
 After deployment, run the sample and confirm the totals above. Test a filtered export and a mobile result card on the hosted URL. See [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite) and [Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
 
-## Assignment materials
+## AI conversations and assignment materials
 
-[AI conversation index](ai-chats/README.md) · [Testing report](docs/testing-report.md) · [Development decisions](docs/development-decisions.md)
+The [AI conversation index](ai-chats/README.md) contains the supplied links. Original Markdown transcripts are pending from the project owner. Access to the links depends on their sharing settings.
+
+[Testing report](docs/testing-report.md) · [Development decisions](docs/development-decisions.md)

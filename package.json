@@ -11,6 +11,8 @@
     "lint": "oxlint src e2e vite.config.ts playwright.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

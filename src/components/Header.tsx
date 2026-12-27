@@ -1,35 +1,60 @@
 import { useRef } from 'react'
-import { BookOpen, Layers, X } from 'lucide-react'
+import { BookOpen, ChevronDown, Languages, Layers, Monitor, Moon, Sun, X } from 'lucide-react'
+import { usePreferences } from '../i18n/Preferences'
 
 export function Header() {
   const guide = useRef<HTMLDialogElement>(null)
+  const { lang, theme, t, setLang, setTheme } = usePreferences()
+  const Icon = { system: Monitor, light: Sun, dark: Moon }[theme]
   return (
-    <header className="border-b border-slate-200 bg-white">
-      <div className="shell flex h-17 items-center justify-between">
-        <div className="flex items-center gap-2 text-[23px] font-bold tracking-tight">
-          <span className="grid size-9 place-items-center rounded-[10px] bg-violet-700 text-white">
-            <Layers aria-hidden size={23} />
-          </span>
-          <span>File<span className="text-violet-700">Sure</span></span>
+    <header className="topbar">
+      <div className="shell flex min-h-17 flex-wrap items-center justify-between gap-1 py-2">
+        <div className="brand" lang="en">
+          <span className="mark"><Layers aria-hidden size={22} /></span>
+          <span>File<span className="accent">Sure</span></span>
         </div>
-        <button className="quiet" onClick={() => guide.current?.showModal()}>
-          <BookOpen aria-hidden size={17} /> Format guide
-        </button>
+        <div className="flex items-center gap-0.5 sm:gap-3">
+          <button className="quiet min-w-11" aria-label={t.guide} title={t.guide}
+            aria-haspopup="dialog" onClick={() => guide.current?.showModal()}>
+            <BookOpen aria-hidden size={19} /><span className="hidden sm:inline">{t.guide}</span>
+          </button>
+          <span className="divider hidden sm:block" />
+          <label className="preference" title={t.language}>
+            <Languages aria-hidden size={17} className="hidden sm:block" />
+            <span aria-hidden>{lang === 'hi' ? 'हिन्दी' : <><span className="sm:hidden">EN</span><span className="hidden sm:inline">English</span></>}</span>
+            <ChevronDown size={14} aria-hidden />
+            <select value={lang} aria-label={t.language} onChange={e => setLang(e.target.value === 'hi' ? 'hi' : 'en')}>
+              <option lang="en" value="en">English</option>
+              <option lang="hi" value="hi">हिन्दी</option>
+            </select>
+          </label>
+          <label className="preference" title={t.theme}>
+            <Icon aria-hidden size={18} /><span className="hidden sm:inline" aria-hidden>{t[theme]}</span>
+            <ChevronDown aria-hidden size={14} />
+            <select aria-label={t.theme} value={theme} onChange={e => {
+              const next = e.target.value
+              if (next === 'system' || next === 'light' || next === 'dark') setTheme(next)
+            }}>
+              {(['system','light','dark'] as const).map(k => <option key={k} value={k}>{t[k]}</option>)}
+            </select>
+          </label>
+        </div>
       </div>
-      <dialog ref={guide} aria-labelledby="guide-title" className="m-auto w-[min(92vw,32rem)] rounded-2xl p-5 text-slate-900 shadow-lg backdrop:bg-slate-950/40">
+      <dialog ref={guide} aria-labelledby="guide-title" className="panel m-auto w-[min(92vw,34rem)] p-5 backdrop:bg-black/50">
         <div className="flex items-center justify-between">
-          <h2 id="guide-title">Format guide</h2>
-          <button className="icon-button" aria-label="Close guide" onClick={() => guide.current?.close()}><X size={20} /></button>
+          <h2 id="guide-title">{t.guide}</h2>
+          <button className="icon-button" aria-label={t.close} onClick={() => guide.current?.close()}><X aria-hidden size={20} /></button>
         </div>
-        <h3 className="mt-4 font-semibold">CIN · Company</h3>
-        <code className="my-2 block break-all text-violet-800">L65993PN2007PLC130076</code>
-        <p>Listing (L or U), five industry digits, two registry letters, four year digits, three company type letters and six registration digits.</p>
-        <h3 className="mt-5 font-semibold">LLPIN · Limited Liability Partnership</h3>
-        <code className="my-2 block text-violet-800">AAC-9147</code>
-        <p>Three letters, a standard hyphen and four digits. State and year are not encoded. Listing does not apply.</p>
-        <p className="mt-5 border-t border-slate-200 pt-4">Use A–Z and 0–9. We ignore blank lines, trim outer spaces and uppercase English letters. Repeated entries stay in the results.</p>
-        <p className="mt-3">Press Ctrl or Cmd + Enter in the input to check the list. Copy uses normalized values. Import CSV columns as text to preserve leading zeroes. Formula-like cells have a protective apostrophe.</p>
-        <p className="mt-3">Historical codes may be missing from our list. Company types are indicative. Sources disagree on some labels, including FLC. Confirm ownership and status with the MCA.</p>
+        <h3 className="mt-4 font-semibold">CIN · {t.cin}</h3>
+        <code className="accent my-2 block break-all">L65993PN2007PLC130076</code>
+        <p>{t.cinGuide}</p>
+        <h3 className="mt-5 font-semibold">LLPIN · {t.llpin}</h3>
+        <code className="accent my-2 block">AAC-9147</code>
+        <p>{t.llpGuide} {t.llpNote}</p>
+        <p className="mt-5 border-t pt-4">{t.rules}</p>
+        <p className="mt-3">{t.exportGuide}</p>
+        <p className="mt-3">{t.industryScope}</p>
+        <p className="mt-3">{t.caveat}</p>
       </dialog>
     </header>
   )
