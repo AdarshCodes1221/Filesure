@@ -181,10 +181,6 @@ Import [AdarshCodes1221/Filesure](https://github.com/AdarshCodes1221/Filesure) a
 | Output directory | `dist` |
 | Environment variables | None required |
 
-After deployment, run the sample and confirm the totals above. Test a filtered export and a mobile result card on the hosted URL. See [Vercel's Vite guide](https://vercel.com/docs/frameworks/frontend/vite) and [Node.js versions](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
+ deployment link = [https://filesure-pink.vercel.app/]
 
-## AI conversations and assignment materials
 
-The [AI conversation index](ai-chats/README.md) contains the supplied links. Original Markdown transcripts are pending from the project owner. Access to the links depends on their sharing settings.
-
-[Testing report](docs/testing-report.md) · [Development decisions](docs/development-decisions.md)
